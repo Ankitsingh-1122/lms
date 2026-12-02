@@ -1,0 +1,19 @@
+import mongoose from 'mongoose';
+
+const auditLogSchema = new mongoose.Schema(
+  {
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    actorName: { type: String, required: true },
+    actorRole: { type: String, required: true },
+    action: { type: String, required: true, index: true },
+    targetType: { type: String, required: true },
+    targetId: { type: String, default: '' },
+    details: { type: String, default: '' },
+    ipAddress: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+auditLogSchema.index({ createdAt: -1 });
+
+export default mongoose.model('AuditLog', auditLogSchema);
