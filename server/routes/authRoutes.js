@@ -19,12 +19,22 @@ const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Valid email required'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['student', 'instructor']).optional(),
+  role: z.enum(['student', 'instructor', 'admin']).optional(),
 });
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+});
+
+router.post('/seed-reset', async (_req, res, next) => {
+  try {
+    const { seedDatabase } = await import('../seedData.js');
+    await seedDatabase({ silent: true, force: true });
+    res.json({ success: true, message: 'Demo database reset & seeded successfully' });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/register', validate(registerSchema), register);

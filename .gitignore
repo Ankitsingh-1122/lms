@@ -9,5 +9,7 @@ dist/
 server/.mongodb-data/
 server/uploads/*
 !server/uploads/sample-lesson.mp4
+!server/uploads/sample-captions.vtt
 *.log
 .DS_Store
+server/.venv/

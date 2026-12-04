@@ -86,10 +86,22 @@ export const getCoursePlayerData = asyncHandler(async (req, res) => {
   if (!course) throw new ApiError(404, 'Course not found');
 
   const isPrivileged =
-    req.user.role === 'admin' || course.instructor._id.toString() === req.user._id.toString();
+    req.user && (req.user.role === 'admin' || course.instructor._id.toString() === req.user._id.toString());
 
-  const enrollment = await Enrollment.findOne({ student: req.user._id, course: course._id });
-  if (!enrollment && !isPrivileged) {
+  let enrollment = req.user ? await Enrollment.findOne({ student: req.user._id, course: course._id }) : null;
+
+  // Auto-enroll signed-in users into free courses when they open the player directly
+  if (!enrollment && req.user && course.isFree) {
+    enrollment = await Enrollment.create({
+      student: req.user._id,
+      course: course._id,
+      pricePaid: 0,
+    });
+    course.enrolledCount = (course.enrolledCount || 0) + 1;
+    await course.save();
+  }
+
+  if (!enrollment && !isPrivileged && !course.isFree) {
     throw new ApiError(403, 'You must enroll in this course to access the player');
   }
 
@@ -101,8 +113,8 @@ export const getCoursePlayerData = asyncHandler(async (req, res) => {
   const [sections, lessons, progress, certificate] = await Promise.all([
     Section.find({ course: course._id }).sort('order'),
     Lesson.find({ course: course._id }).sort('order'),
-    Progress.findOne({ student: req.user._id, course: course._id }),
-    Certificate.findOne({ student: req.user._id, course: course._id }),
+    req.user ? Progress.findOne({ student: req.user._id, course: course._id }) : null,
+    req.user ? Certificate.findOne({ student: req.user._id, course: course._id }) : null,
   ]);
 
   const curriculum = sections.map((sec) => ({
@@ -249,12 +261,14 @@ export const getLessonDiscussions = asyncHandler(async (req, res) => {
 });
 
 export const createDiscussion = asyncHandler(async (req, res) => {
-  const { courseId, lessonId, title, content } = req.body;
+  const { courseId, lessonId, title = 'Comment', content, authorName } = req.body;
+  const displayAuthor = req.user?.name || (authorName && authorName.trim()) || 'Guest Learner';
   const doc = await Discussion.create({
     course: courseId,
     lesson: lessonId,
-    author: req.user._id,
-    title,
+    author: req.user?._id || undefined,
+    authorName: displayAuthor,
+    title: title || 'Comment',
     content,
   });
   const discussion = await Discussion.findById(doc._id)
@@ -272,11 +286,13 @@ export const replyToDiscussion = asyncHandler(async (req, res) => {
   if (!discussion) throw new ApiError(404, 'Discussion not found');
 
   const course = await Course.findById(discussion.course);
-  const isInstructorAnswer =
-    req.user.role === 'admin' || (course && course.instructor.toString() === req.user._id.toString());
+  const isInstructorAnswer = Boolean(
+    req.user && (req.user.role === 'admin' || (course && course.instructor.toString() === req.user._id.toString()))
+  );
 
   discussion.replies.push({
-    author: req.user._id,
+    author: req.user?._id || undefined,
+    authorName: req.user?.name || (req.body.authorName && req.body.authorName.trim()) || 'Guest Learner',
     content: req.body.content,
     isInstructorAnswer,
   });
@@ -290,7 +306,7 @@ export const replyToDiscussion = asyncHandler(async (req, res) => {
   const io = getSocketIO();
   if (io) io.to(`lesson:${discussion.lesson.toString()}`).emit('discussion:updated', populated);
 
-  if (discussion.author.toString() !== req.user._id.toString()) {
+  if (req.user && discussion.author && discussion.author.toString() !== req.user._id.toString()) {
     await notifyUser({
       recipientId: discussion.author,
       senderId: req.user._id,

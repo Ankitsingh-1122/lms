@@ -4,6 +4,7 @@ import {
   createCoupon,
   deleteCategory,
   deleteCoupon,
+  getAdminCharts,
   getAdminCourses,
   getAdminOverview,
   getAdminUsers,
@@ -19,6 +20,7 @@ const router = Router();
 router.use(protect, authorize('admin'));
 
 router.get('/overview', getAdminOverview);
+router.get('/charts', getAdminCharts);
 router.get('/courses', getAdminCourses);
 router.patch('/courses/:id/moderate', moderateCourse);
 

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import api from './services/api';
 import { useAuthStore } from './store/authStore';
 import { connectSocket } from './services/socket';
@@ -27,16 +28,42 @@ export default function App() {
   useEffect(() => {
     let mounted = true;
     async function restoreSession() {
+      const state = useAuthStore.getState();
+      const hadStoredSession = Boolean(state.accessToken || state.refreshToken || state.user);
+      // If we already have a stored accessToken, verify /me first so iframe cookies aren't required
+      if (state.accessToken) {
+        try {
+          const { data } = await api.get('/auth/me');
+          if (mounted && data?.user) {
+            setAuth(data.user, state.accessToken, state.refreshToken);
+            connectSocket(state.accessToken);
+            return;
+          }
+        } catch {
+          // fall through to refresh token check
+        }
+      }
+
       try {
-        const { data } = await api.post('/auth/refresh');
+        const { data } = await api.post(
+          '/auth/refresh',
+          state.refreshToken ? { refreshToken: state.refreshToken } : {}
+        );
         if (mounted && data?.user) {
-          setAuth(data.user, data.accessToken);
+          setAuth(data.user, data.accessToken, data.refreshToken);
           connectSocket(data.accessToken);
         } else if (mounted) {
           markInitialized();
         }
       } catch {
-        if (mounted) clearAuth();
+        if (mounted) {
+          clearAuth();
+          if (hadStoredSession) {
+            toast('Demo session expired after a database re-seed — sign in again with one click.', {
+              icon: 'ℹ️',
+            });
+          }
+        }
       }
     }
     restoreSession();
@@ -73,11 +100,7 @@ export default function App() {
             />
             <Route
               path="/learn/:slug"
-              element={
-                <ProtectedRoute roles={['student', 'instructor', 'admin']}>
-                  <CoursePlayerPage />
-                </ProtectedRoute>
-              }
+              element={<CoursePlayerPage />}
             />
             <Route
               path="/dashboard/instructor"

@@ -1,4 +1,9 @@
 import User from './models/User.js';
+import mongoose from 'mongoose';
+
+// Stable demo ObjectIds so a database re-seed keeps user _ids constant and
+// previously issued access tokens stay valid across demo resets.
+const demoId = (n) => new mongoose.Types.ObjectId('65a0' + String(n).padStart(20, '0'));
 import Category from './models/Category.js';
 import Course from './models/Course.js';
 import Section from './models/Section.js';
@@ -35,12 +40,7 @@ function buildHeatmap(activeDaysCount = 18, baseMinutes = 35) {
   return days;
 }
 
-const SAMPLE_VIDEOS = [
-  '/uploads/sample-lesson.mp4',
-  '/uploads/sample-lesson.mp4',
-  '/uploads/sample-lesson.mp4',
-  '/uploads/sample-lesson.mp4',
-];
+const DEMO_VIDEO = '/uploads/sample-lesson.mp4';
 
 export async function seedDatabase({ silent = false, force = false } = {}) {
   const existingUsers = await User.countDocuments();
@@ -78,6 +78,7 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
 
   // 1. Users
   const admin = await User.create({
+    _id: demoId(1),
     name: 'Aarav Mehta',
     email: 'admin@smartlms.io',
     password: 'Password123!',
@@ -95,12 +96,13 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   });
 
   const instructor1 = await User.create({
+    _id: demoId(2),
     name: 'Dr. Elena Vance',
     email: 'instructor1@smartlms.io',
     password: 'Password123!',
     role: 'instructor',
-    headline: 'Staff AI & Distributed Systems Architect',
-    bio: 'Former Principal AI Engineer with 12+ years building large-scale ML pipelines, LLM agents, and cloud infrastructure.',
+    headline: 'Staff AI & Machine Learning Architect',
+    bio: 'Principal AI Researcher with 12+ years building AI, Machine Learning, and Deep Learning pipelines.',
     avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Elena',
     xp: 3100,
     level: 13,
@@ -111,12 +113,13 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   });
 
   const instructor2 = await User.create({
+    _id: demoId(3),
     name: 'Marcus Sterling',
     email: 'instructor2@smartlms.io',
     password: 'Password123!',
     role: 'instructor',
-    headline: 'Principal Full-Stack Engineer & Design Systems Lead',
-    bio: 'Helping 60,000+ developers master MERN architecture, React performance, and Linear-inspired product design.',
+    headline: 'Principal Software & Web Engineering Lead',
+    bio: 'Helping 60,000+ developers master Java, Python, C/C++, HTML, CSS, JavaScript, and Node.js.',
     avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Marcus',
     xp: 2750,
     level: 12,
@@ -127,12 +130,13 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   });
 
   const student1 = await User.create({
+    _id: demoId(4),
     name: 'Sophia Chen',
     email: 'student1@smartlms.io',
     password: 'Password123!',
     role: 'student',
     headline: 'Full-Stack Software Engineer',
-    bio: 'Transitioning into AI-enabled full-stack engineering and cloud architecture.',
+    bio: 'Mastering AI, Machine Learning, and modern programming languages.',
     avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sophia',
     xp: 1450,
     level: 6,
@@ -151,12 +155,13 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   });
 
   const student2 = await User.create({
+    _id: demoId(5),
     name: 'Liam Patel',
     email: 'student2@smartlms.io',
     password: 'Password123!',
     role: 'student',
-    headline: 'Product Designer learning Frontend',
-    bio: 'Exploring React, Tailwind, and generative AI workflows.',
+    headline: 'Frontend & Python Developer',
+    bio: 'Exploring HTML, CSS, JavaScript, and AI foundations.',
     avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Liam',
     xp: 580,
     level: 3,
@@ -172,12 +177,13 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   });
 
   const student3 = await User.create({
+    _id: demoId(6),
     name: 'Maya Brooks',
     email: 'student3@smartlms.io',
     password: 'Password123!',
     role: 'student',
-    headline: 'Junior Cloud Analyst',
-    bio: 'Building foundations in backend APIs and Kubernetes.',
+    headline: 'Junior Systems Programmer',
+    bio: 'Building foundations in C, C++, and Java.',
     avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Maya',
     xp: 210,
     level: 1,
@@ -190,257 +196,148 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
     activityHeatmap: [],
   });
 
+  const student4 = await User.create({
+    _id: demoId(7),
+    name: 'Rohan Sharma',
+    email: 'student4@smartlms.io',
+    password: 'Password123!',
+    role: 'student',
+    headline: 'AI & Data Science Enthusiast',
+    bio: 'Studying Machine Learning, Deep Learning, and Python.',
+    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Rohan',
+    xp: 980,
+    level: 4,
+    streakDays: 8,
+    longestStreak: 11,
+    lastActiveDate: todayIso,
+    dailyGoalMinutes: 40,
+    todayMinutes: 30,
+    badges: [],
+    activityHeatmap: buildHeatmap(8, 30),
+  });
+
+  const student5 = await User.create({
+    _id: demoId(8),
+    name: 'Ananya Verma',
+    email: 'student5@smartlms.io',
+    password: 'Password123!',
+    role: 'student',
+    headline: 'Full-Stack Web Learner',
+    bio: 'Learning HTML, CSS, JavaScript, Node JS, and AI.',
+    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Ananya',
+    xp: 760,
+    level: 4,
+    streakDays: 5,
+    longestStreak: 9,
+    lastActiveDate: todayIso,
+    dailyGoalMinutes: 30,
+    todayMinutes: 25,
+    badges: [],
+    activityHeatmap: buildHeatmap(6, 25),
+  });
+
+  const student6 = await User.create({
+    _id: demoId(9),
+    name: 'Kabir Gill',
+    email: 'student6@smartlms.io',
+    password: 'Password123!',
+    role: 'student',
+    headline: 'Computer Science Undergraduate',
+    bio: 'Exploring Java, C/C++, and Deep Learning.',
+    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Kabir',
+    xp: 640,
+    level: 3,
+    streakDays: 3,
+    longestStreak: 7,
+    lastActiveDate: todayIso,
+    dailyGoalMinutes: 30,
+    todayMinutes: 15,
+    badges: [],
+    activityHeatmap: buildHeatmap(5, 20),
+  });
+
   // 2. Categories
   await Category.insertMany([
-    { name: 'Web Development', slug: 'web-development', description: 'Full-stack JavaScript, React, Node.js, and scalable APIs', icon: 'Code2', color: '#6366f1' },
-    { name: 'AI & Machine Learning', slug: 'ai-ml', description: 'LLMs, Gemini API, PyTorch, RAG, and AI agents', icon: 'BrainCircuit', color: '#8b5cf6' },
-    { name: 'UI/UX Design', slug: 'ui-ux', description: 'Design systems, Figma, prototyping, and SaaS UX', icon: 'Palette', color: '#ec4899' },
-    { name: 'Cloud & DevOps', slug: 'cloud-devops', description: 'Docker, Kubernetes, CI/CD, and cloud architecture', icon: 'Cloud', color: '#0ea5e9' },
-    { name: 'Data Engineering', slug: 'data-engineering', description: 'Streaming pipelines, SQL, analytics, and warehousing', icon: 'Database', color: '#10b981' },
-    { name: 'Cybersecurity', slug: 'cybersecurity', description: 'Zero-trust auth, OWASP hardening, and cloud security', icon: 'ShieldCheck', color: '#f59e0b' },
+    { name: 'AI & Machine Learning', slug: 'ai-ml', description: 'Artificial Intelligence, Machine Learning, and Deep Learning foundations', icon: 'BrainCircuit', color: '#8b5cf6' },
+    { name: 'Programming Languages', slug: 'programming-languages', description: 'Core computer science with Java, Python, C, and C++', icon: 'Code2', color: '#6366f1' },
+    { name: 'Web Development', slug: 'web-development', description: 'Modern web development with HTML, CSS, JavaScript, and Node.js', icon: 'Globe', color: '#0ea5e9' },
   ]);
 
-  // 3. Courses
+  // 3. Exact 10 Courses in Requested Order:
+  // First 3 Paid (₹50), Last 7 Free (₹0)
   const coursesSpec = [
+    // --- PAID COURSES (₹50) ---
     {
-      title: 'Full-Stack MERN & Clean Architecture Mastery',
-      slug: 'fullstack-mern-clean-architecture',
-      subtitle: 'Build production SaaS apps with React 18, Node.js, Express, MongoDB, JWT cookies, and Socket.IO.',
+      title: 'Introduction to AI',
+      slug: 'introduction-to-ai',
+      subtitle: 'Understand intelligent agents, search algorithms, knowledge representation, and modern AI applications.',
       description:
-        'Master end-to-end full-stack engineering by architecting real-world SaaS platforms. You will design MongoDB schemas with proper indexing, implement secure HTTP-only cookie refresh token rotation, build real-time collaborative features with Socket.IO, and ship a blazing-fast React frontend using TanStack Query and Zustand.',
-      thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[0],
-      category: 'Web Development',
-      level: 'Intermediate',
-      price: 89,
-      discountPrice: 49,
-      isFree: false,
-      instructor: instructor2._id,
-      status: 'published',
-      isFeatured: true,
-      requirements: ['Basic JavaScript ES6+ familiarity', 'Node.js & npm installed locally'],
-      outcomes: [
-        'Architect modular Express + MongoDB REST APIs with Zod validation',
-        'Implement JWT access & refresh token rotation with RBAC',
-        'Build reactive React dashboards with TanStack Query & Zustand',
-        'Deploy real-time notifications and live Q&A via Socket.IO',
-      ],
-      tags: ['MERN', 'React', 'Node.js', 'MongoDB', 'Socket.IO'],
-      averageRating: 4.9,
-      ratingsCount: 142,
-      enrolledCount: 840,
-      sections: [
-        {
-          title: 'Module 1: System Architecture & Auth Foundations',
-          description: 'Monorepo setup, MongoDB modeling, and production JWT security.',
-          lessons: [
-            {
-              title: 'Course Architecture & Production Setup',
-              type: 'video',
-              videoUrl: SAMPLE_VIDEOS[0],
-              duration: 420,
-              isFreePreview: true,
-              description: 'Walk through the layered MERN folder structure, environment config, and error middleware.',
-              content:
-                '# Production MERN Architecture\n\nIn this lesson we structure our backend into **models**, **controllers**, **services**, **middlewares**, and **routes**.\n\n### Key Takeaways\n- Separate HTTP transport concerns from business logic.\n- Validate every incoming payload with **Zod** before touching Mongoose.\n- Use centralized async error wrappers to eliminate repetitive try/catch blocks.',
-            },
-            {
-              title: 'JWT Access + Refresh Tokens with HTTP-Only Cookies',
-              type: 'article',
-              duration: 360,
-              isFreePreview: true,
-              description: 'Deep dive into secure token rotation, XSS protection, and Axios silent refresh interceptors.',
-              content:
-                '# Stateless Access + Stateful Refresh Rotation\n\nStoring long-lived JWTs in `localStorage` exposes your users to XSS attacks. Instead:\n\n1. Issue a short-lived **15-minute Access Token** kept in memory.\n2. Issue a **7-day Refresh Token** stored in an `httpOnly`, `SameSite=Lax` cookie.\n3. Hash the refresh token in MongoDB so compromised tokens can be revoked immediately.\n\n```js\naxios.interceptors.response.use(\n  (res) => res,\n  async (err) => {\n    if (err.response?.status === 401 && !err.config._retry) {\n      err.config._retry = true;\n      await api.post("/auth/refresh");\n      return api(err.config);\n    }\n    return Promise.reject(err);\n  }\n);\n```',
-            },
-            {
-              title: 'Architecture & Security Reference Sheet (PDF)',
-              type: 'pdf',
-              pdfUrl: '/api/resources/sample-guide.pdf',
-              duration: 240,
-              description: 'Downloadable checklist covering Helmet headers, rate limiting, and Mongoose indexing.',
-              content: 'Download and review the OWASP & MERN Security Reference PDF included in this lesson.',
-            },
-          ],
-        },
-        {
-          title: 'Module 2: Real-Time Systems, Assessments & Final Verification',
-          description: 'Socket.IO rooms, quiz grading, and capstone architecture assignment.',
-          lessons: [
-            {
-              title: 'Real-Time Rooms & Live Q&A with Socket.IO',
-              type: 'video',
-              videoUrl: SAMPLE_VIDEOS[1],
-              duration: 510,
-              description: 'Implement lesson-scoped Q&A rooms and targeted user notification channels.',
-              content:
-                '# Real-Time Learning Experiences\n\nWe scope Socket.IO rooms per `lesson:<id>` and `user:<id>` so Q&A threads update instantaneously without polling.',
-            },
-            {
-              title: 'MERN Architecture Mastery Quiz',
-              type: 'quiz',
-              duration: 600,
-              description: 'Test your knowledge of JWT security, Mongoose indexing, and React Query caching.',
-              content: 'Complete this graded assessment with at least 70% to qualify for your certificate.',
-              quizSpec: {
-                title: 'MERN Architecture Final Assessment',
-                timeLimitMinutes: 10,
-                passingScore: 70,
-                isFinalExam: true,
-                questions: [
-                  {
-                    questionText: 'Where should a long-lived JWT refresh token be stored in a browser-based MERN app?',
-                    type: 'single',
-                    options: ['localStorage', 'HTTP-only secure cookie', 'URL query parameter', 'sessionStorage'],
-                    correctAnswers: [1],
-                    explanation: 'HTTP-only cookies cannot be read via JavaScript, mitigating XSS token theft.',
-                    points: 25,
-                  },
-                  {
-                    questionText: 'Which Mongoose feature speeds up compound queries on { student, course }?',
-                    type: 'single',
-                    options: ['Virtual getters', 'Compound index', 'Lean middleware', 'Discriminator'],
-                    correctAnswers: [1],
-                    explanation: 'A compound index on { student: 1, course: 1 } enables O(log N) lookups and enforces uniqueness.',
-                    points: 25,
-                  },
-                  {
-                    questionText: 'Which of the following are valid benefits of TanStack Query? (Select all that apply)',
-                    type: 'multi',
-                    options: [
-                      'Automatic background cache invalidation',
-                      'Server-side SQL execution',
-                      'Deduplicating parallel requests',
-                      'Optimistic UI updates',
-                    ],
-                    correctAnswers: [0, 2, 3],
-                    explanation: 'TanStack Query manages client-side server state: caching, request deduplication, and optimistic updates.',
-                    points: 25,
-                  },
-                  {
-                    questionText: 'Why do we use Zod middleware before Mongoose controller logic?',
-                    type: 'single',
-                    options: [
-                      'To compile JSX faster',
-                      'To validate and sanitize untrusted request shapes at the API boundary',
-                      'To bypass CORS checks',
-                      'To compress video uploads',
-                    ],
-                    correctAnswers: [1],
-                    explanation: 'Validating at the boundary prevents malformed inputs and injection vectors from reaching the database layer.',
-                    points: 25,
-                  },
-                ],
-              },
-            },
-            {
-              title: 'Capstone: Design a Multi-Tenant Notification Service',
-              type: 'assignment',
-              duration: 900,
-              description: 'Submit an architecture brief or repository link outlining your real-time notification pipeline.',
-              content: 'Review the rubric carefully and submit your architectural proposal or GitHub repository link.',
-              assignmentSpec: {
-                title: 'Capstone Architecture Proposal',
-                instructions:
-                  'Design a scalable notification and audit logging service for a multi-role SaaS LMS. Include database schemas, Socket.IO room topology, and rate-limiting strategy.',
-                maxScore: 100,
-                rubric: [
-                  { criterion: 'Schema & Indexing Design', maxPoints: 35, description: 'Clear data model and compound indexes' },
-                  { criterion: 'Real-Time Delivery Strategy', maxPoints: 35, description: 'Socket.IO rooms and fallback handling' },
-                  { criterion: 'Security & Rate Limiting', maxPoints: 30, description: 'Auth checks and abuse prevention' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    },
-    {
-      title: 'Generative AI & LLM Engineering with Gemini',
-      slug: 'generative-ai-llm-engineering-gemini',
-      subtitle: 'Build context-aware AI tutors, structured JSON pipelines, RAG systems, and evaluation harnesses.',
-      description:
-        'Go beyond toy prompts and build production AI systems powered by Google Gemini. Learn structured output schemas, context injection, semantic chunking, latency optimization, and resilient fallback patterns.',
+        'Start your journey into Artificial Intelligence from the ground up. Learn how intelligent agents perceive environments, make decisions using search and heuristics, reason under uncertainty, and power real-world generative and predictive systems.',
       thumbnail: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[1],
+      previewVideoUrl: DEMO_VIDEO,
       category: 'AI & Machine Learning',
-      level: 'Intermediate',
-      price: 99,
-      discountPrice: 59,
+      level: 'Beginner',
+      price: 50,
       isFree: false,
       instructor: instructor1._id,
       status: 'published',
       isFeatured: true,
-      requirements: ['Comfort with JavaScript or Python', 'Basic REST API understanding'],
+      requirements: ['Basic logical thinking and high-school math'],
       outcomes: [
-        'Build context-aware AI assistants grounded in lesson content',
-        'Generate validated structured JSON quizzes and flashcards',
-        'Design graceful fallback heuristics for offline resilience',
-        'Evaluate prompt quality and hallucination rates',
+        'Understand the history, scope, and foundations of Artificial Intelligence',
+        'Design intelligent agents, state spaces, and heuristic search strategies',
+        'Explore real-world AI applications in vision, language, and decision systems',
       ],
-      tags: ['Gemini', 'LLM', 'RAG', 'AI Agents', 'Prompt Engineering'],
-      averageRating: 4.85,
-      ratingsCount: 98,
-      enrolledCount: 620,
+      tags: ['AI', 'Artificial Intelligence', 'Intelligent Agents', 'Search'],
+      averageRating: 4.9,
+      ratingsCount: 164,
+      enrolledCount: 920,
       sections: [
         {
-          title: 'Module 1: LLM Foundations & Grounded Context',
-          description: 'Prompt engineering, system instructions, and context windows.',
+          title: 'Module 1: Foundations of Artificial Intelligence',
+          description: 'Core concepts, intelligent agents, and problem solving.',
           lessons: [
             {
-              title: 'Anatomy of a Production AI Service Layer',
+              title: 'Introduction to AI — Core Lecture',
               type: 'video',
-              videoUrl: SAMPLE_VIDEOS[1],
-              duration: 480,
+              videoUrl: DEMO_VIDEO,
+              duration: 540,
               isFreePreview: true,
-              description: 'Learn how to wrap LLM SDK calls behind deterministic service contracts with fallbacks.',
+              description: 'Overview of Artificial Intelligence, rational agents, problem formulation, and modern AI systems.',
               content:
-                '# Designing Resilient AI Services\n\nNever scatter raw model calls across controllers. Centralize them in an `aiService` module that handles:\n- System grounding with course & lesson context\n- Output schema parsing & validation\n- Graceful local heuristic fallback when API keys or quotas are unavailable.',
+                '# Video Summary: Introduction to AI\n\nArtificial Intelligence focuses on building systems capable of performing tasks that typically require human intelligence—such as reasoning, learning, perception, and language understanding.\n\n### Key Highlights Covered in This Video\n- **What is AI?** Defining rational agents that perceive their environment through sensors and act upon it using actuators.\n- **Search & Problem Solving:** Formulating real-world tasks as state-space graphs using Breadth-First Search, Depth-First Search, and **A* Heuristic Search**.\n- **Symbolic vs. Statistical AI:** How rule-based expert systems evolved into data-driven Machine Learning and modern Large Language Models.\n- **Responsible AI:** Addressing fairness, transparency, and safety when deploying automated decision systems.',
             },
             {
-              title: 'Structured JSON Generation for Automated Quizzes',
-              type: 'article',
-              duration: 390,
-              description: 'Use constrained JSON generation to produce reliable MCQs with explanations.',
-              content:
-                '# Deterministic Structured Outputs\n\nWhen generating quizzes from lecture transcripts, enforce strict JSON structure (`questionText`, `options`, `correctAnswers`, `explanation`) and validate with Zod before saving to MongoDB.',
-            },
-            {
-              title: 'Gemini Engineering Checkpoint Quiz',
+              title: 'Introduction to AI Checkpoint Quiz',
               type: 'quiz',
-              duration: 480,
-              description: 'Validate your understanding of context grounding and structured outputs.',
-              content: 'Pass with 70% or higher to earn your certificate.',
+              duration: 360,
+              description: 'Verify your understanding of AI fundamentals and intelligent agents.',
+              content: 'Score 70% or higher to complete your assessment.',
               quizSpec: {
-                title: 'LLM Engineering Assessment',
+                title: 'Introduction to AI Assessment',
                 timeLimitMinutes: 8,
                 passingScore: 70,
                 isFinalExam: true,
                 questions: [
                   {
-                    questionText: 'What is the primary purpose of grounding an AI tutor with lesson content?',
+                    questionText: 'What is a rational agent in Artificial Intelligence?',
                     type: 'single',
                     options: [
-                      'Increasing CSS bundle size',
-                      'Reducing hallucinations by anchoring answers in verified lesson context',
-                      'Bypassing user authentication',
-                      'Compressing video frames',
+                      'An agent that acts to achieve the best expected outcome based on its percepts and knowledge',
+                      'A database table without indexes',
+                      'A static HTML stylesheet',
+                      'A compiler optimization flag',
                     ],
-                    correctAnswers: [1],
-                    explanation: 'Grounding injects authoritative lesson text into the prompt so responses stay accurate and relevant.',
+                    correctAnswers: [0],
+                    explanation: 'A rational agent selects actions that maximize its expected performance measure.',
                     points: 50,
                   },
                   {
-                    questionText: 'Why should an AI service layer provide a deterministic fallback?',
+                    questionText: 'Which search algorithm uses both path cost g(n) and heuristic estimate h(n)?',
                     type: 'single',
-                    options: [
-                      'So the application remains testable and functional even without external API credentials',
-                      'To disable HTTPS',
-                      'To delete database records',
-                      'To prevent React rendering',
-                    ],
-                    correctAnswers: [0],
-                    explanation: 'Graceful fallbacks ensure uninterrupted local development, CI testing, and resilient UX.',
+                    options: ['Breadth-First Search', 'A* Search', 'Linear Scan', 'Bubble Sort'],
+                    correctAnswers: [1],
+                    explanation: 'A* evaluates f(n) = g(n) + h(n) to find optimal paths efficiently.',
                     points: 50,
                   },
                 ],
@@ -451,184 +348,339 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
       ],
     },
     {
-      title: 'Modern SaaS UI/UX Design Systems in Figma',
-      slug: 'modern-saas-ui-ux-design-systems',
-      subtitle: 'Craft Linear-grade interfaces, accessible color tokens, micro-interactions, and responsive dashboards.',
+      title: 'Introduction to Machine Learning',
+      slug: 'introduction-to-machine-learning',
+      subtitle: 'Master supervised & unsupervised learning, regression, classification, and model evaluation.',
       description:
-        'Learn how top product teams design crisp, high-trust SaaS applications. Cover typography scales, dark/light semantic tokens, component variants, and developer handoff.',
-      thumbnail: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[2],
-      category: 'UI/UX Design',
+        'Learn how machines extract patterns from data without explicit rule programming. Cover linear and logistic regression, decision trees, clustering, feature engineering, cross-validation, and avoiding overfitting.',
+      thumbnail: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'AI & Machine Learning',
+      level: 'Beginner',
+      price: 50,
+      isFree: false,
+      instructor: instructor1._id,
+      status: 'published',
+      isFeatured: true,
+      requirements: ['Basic algebra and familiarity with data tables'],
+      outcomes: [
+        'Distinguish between supervised, unsupervised, and reinforcement learning',
+        'Train and evaluate regression and classification models',
+        'Apply train/validation/test splits, regularization, and bias-variance analysis',
+      ],
+      tags: ['Machine Learning', 'ML', 'Regression', 'Classification', 'Data Science'],
+      averageRating: 4.85,
+      ratingsCount: 138,
+      enrolledCount: 780,
+      sections: [
+        {
+          title: 'Module 1: Supervised & Unsupervised Learning',
+          description: 'End-to-end machine learning workflow and evaluation metrics.',
+          lessons: [
+            {
+              title: 'Introduction to Machine Learning — Core Lecture',
+              type: 'video',
+              videoUrl: DEMO_VIDEO,
+              duration: 600,
+              isFreePreview: true,
+              description: 'Walk through the ML pipeline: features, labels, loss functions, gradient descent, and evaluation.',
+              content:
+                '# Video Summary: Introduction to Machine Learning\n\nMachine Learning enables computers to learn predictive patterns directly from historical data rather than relying on hand-coded rules.\n\n### Key Highlights Covered in This Video\n- **Supervised Learning:** Learning a mapping from input features `X` to target labels `y` (Linear Regression for continuous values, Logistic Regression & Random Forests for classification).\n- **Unsupervised Learning:** Discovering hidden structure in unlabeled data using **K-Means Clustering** and **PCA** dimensionality reduction.\n- **Optimization & Loss Functions:** Minimizing Mean Squared Error (MSE) or Cross-Entropy Loss via **Gradient Descent**.\n- **Generalization:** Splitting datasets into training, validation, and test sets to detect overfitting and balance the bias-variance tradeoff.',
+            },
+            {
+              title: 'Machine Learning Capstone Brief',
+              type: 'assignment',
+              duration: 600,
+              description: 'Outline a supervised ML pipeline for predicting student course completion.',
+              content: 'Submit your feature selection and evaluation metric plan.',
+              assignmentSpec: {
+                title: 'ML Pipeline Design Proposal',
+                instructions: 'Describe the input features, target variable, model choice, and evaluation metrics (Precision/Recall/F1) for an LMS churn predictor.',
+                maxScore: 100,
+                rubric: [
+                  { criterion: 'Feature Engineering & Data Split', maxPoints: 50, description: 'Clear train/val/test hygiene' },
+                  { criterion: 'Model & Metric Selection', maxPoints: 50, description: 'Appropriate algorithm and metrics' },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Introduction to Deep Learning',
+      slug: 'introduction-to-deep-learning',
+      subtitle: 'Build neural networks, understand backpropagation, activation functions, CNNs, and Transformers.',
+      description:
+        'Dive into multi-layer neural networks and representation learning. Understand perceptrons, ReLU/Sigmoid activations, forward and backward propagation, optimizers like Adam, Convolutional Neural Networks, and attention mechanisms.',
+      thumbnail: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'AI & Machine Learning',
+      level: 'Intermediate',
+      price: 50,
+      isFree: false,
+      instructor: instructor1._id,
+      status: 'published',
+      isFeatured: true,
+      requirements: ['Introduction to Machine Learning or basic calculus intuition'],
+      outcomes: [
+        'Build multi-layer neural networks with modern activation functions',
+        'Understand computational graphs, chain rule, and backpropagation',
+        'Explore CNNs for computer vision and Transformers for sequence modeling',
+      ],
+      tags: ['Deep Learning', 'Neural Networks', 'Backpropagation', 'CNN', 'Transformers'],
+      averageRating: 4.9,
+      ratingsCount: 119,
+      enrolledCount: 690,
+      sections: [
+        {
+          title: 'Module 1: Neural Networks & Backpropagation',
+          description: 'Neurons, layers, loss landscapes, and deep architectures.',
+          lessons: [
+            {
+              title: 'Introduction to Deep Learning — Core Lecture',
+              type: 'video',
+              videoUrl: DEMO_VIDEO,
+              duration: 630,
+              isFreePreview: true,
+              description: 'How deep neural networks learn hierarchical representations via backpropagation.',
+              content:
+                '# Video Summary: Introduction to Deep Learning\n\nDeep Learning uses stacked layers of artificial neurons to automatically learn hierarchical features from raw images, audio, and text.\n\n### Key Highlights Covered in This Video\n- **Perceptrons & Dense Layers:** Computing weighted sums `z = Wx + b` followed by non-linear activations (**ReLU**, **GELU**, **Softmax**).\n- **Backpropagation:** Applying the calculus chain rule backward through the computational graph to compute parameter gradients.\n- **Modern Optimizers & Regularization:** Stabilizing training using **Adam**, **Batch/Layer Normalization**, and **Dropout**.\n- **Specialized Architectures:** **CNNs** for spatial image features and **Self-Attention Transformers** for language and multimodal tasks.',
+            },
+          ],
+        },
+      ],
+    },
+
+    // --- FREE COURSES (Last 7 — Free Enrollment & Immediate Video Access) ---
+    {
+      title: 'Java',
+      slug: 'java',
+      subtitle: 'Learn Object-Oriented Programming, JVM internals, collections, generics, and multithreading in Java.',
+      description:
+        'Master Java programming from syntax basics to enterprise-ready object-oriented design. Cover classes, interfaces, inheritance, polymorphism, exception handling, the Java Collections Framework, Streams API, and concurrency.',
+      thumbnail: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Programming Languages',
       level: 'Beginner',
       price: 0,
       isFree: true,
       instructor: instructor2._id,
       status: 'published',
-      isFeatured: true,
-      requirements: ['No prior design experience required'],
+      isFeatured: false,
+      requirements: ['No prior programming experience required'],
       outcomes: [
-        'Build scalable semantic color and spacing token systems',
-        'Design high-contrast dark and light mode SaaS dashboards',
-        'Create accessible keyboard-friendly modals, drawers, and tables',
+        'Write clean, strongly-typed Java programs running on the JVM',
+        'Apply Object-Oriented principles: encapsulation, inheritance, and polymorphism',
+        'Use ArrayList, HashMap, generics, lambdas, and Streams effectively',
       ],
-      tags: ['UI/UX', 'Design Systems', 'Figma', 'Tailwind'],
+      tags: ['Java', 'OOP', 'JVM', 'Programming'],
       averageRating: 4.8,
-      ratingsCount: 215,
-      enrolledCount: 1540,
+      ratingsCount: 210,
+      enrolledCount: 1420,
       sections: [
         {
-          title: 'Module 1: Visual Hierarchy & Token Architecture',
-          description: 'Spacing grids, typography, and semantic dark mode.',
+          title: 'Module 1: Java Fundamentals & OOP',
+          description: 'JVM architecture, data types, classes, and collections.',
           lessons: [
             {
-              title: 'Why Linear & Notion Feel Effortless',
+              title: 'Java Programming — Complete Overview',
               type: 'video',
-              videoUrl: SAMPLE_VIDEOS[2],
-              duration: 350,
+              videoUrl: DEMO_VIDEO,
+              duration: 520,
               isFreePreview: true,
-              description: 'Deconstructing whitespace, hairline borders, and restrained accent palettes.',
+              description: 'Step-by-step introduction to Java syntax, JVM execution, OOP pillars, and Collections.',
               content:
-                '# Restraint in Modern SaaS UI\n\nGreat SaaS design relies on **subtle borders**, clear **typographic hierarchy**, and **purposeful color** reserved for status and primary actions.',
-            },
-            {
-              title: 'Designing Accessible Dark & Light Themes',
-              type: 'article',
-              duration: 300,
-              description: 'Contrast ratios, surface elevation, and avoiding pure black/white harshness.',
-              content:
-                '# Elevation Without Heavy Shadows\n\nIn dark mode, use layered slate/zinc surfaces (`#09090b`, `#18181b`, `#27272a`) with `1px` translucent borders (`border-white/10`) to create crisp depth.',
+                '# Video Summary: Java\n\nJava is a class-based, object-oriented, platform-independent language designed around the **"Write Once, Run Anywhere"** JVM model.\n\n### Key Highlights Covered in This Video\n- **JVM, JRE & JDK:** How Java source files (`.java`) compile into bytecode (`.class`) executed by the Java Virtual Machine.\n- **Four Pillars of OOP:** Encapsulation, Inheritance, Polymorphism, and Abstraction using classes and interfaces.\n- **Memory & Exception Safety:** Checked vs. unchecked exceptions (`try-catch-finally`) and automatic Garbage Collection.\n- **Collections & Streams:** Organizing data with `List`, `Set`, and `Map`, and transforming collections declaratively.',
             },
           ],
         },
       ],
     },
     {
-      title: 'Production Kubernetes, Docker & Cloud Native',
-      slug: 'production-kubernetes-docker-cloud-native',
-      subtitle: 'Containerize microservices, configure Helm charts, autoscaling, and observability at scale.',
+      title: 'Python',
+      slug: 'python',
+      subtitle: 'Write clean, Pythonic code with data structures, functions, modules, file I/O, and automation.',
       description:
-        'Master container orchestration from Dockerfile multi-stage builds to production Kubernetes deployments, ingress routing, secrets management, and Prometheus monitoring.',
-      thumbnail: 'https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[3],
-      category: 'Cloud & DevOps',
-      level: 'Advanced',
-      price: 119,
-      discountPrice: 69,
-      isFree: false,
+        'Build a rock-solid foundation in Python—the most versatile language for web backends, automation, data science, and AI. Master lists, dictionaries, comprehensions, functions, OOP, virtual environments, and standard library tools.',
+      thumbnail: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Programming Languages',
+      level: 'Beginner',
+      price: 0,
+      isFree: true,
       instructor: instructor1._id,
       status: 'published',
       isFeatured: false,
-      requirements: ['Basic Linux CLI skills', 'Familiarity with HTTP servers'],
+      requirements: ['No prior coding experience needed'],
       outcomes: [
-        'Write minimal secure multi-stage Docker images',
-        'Orchestrate rolling deployments, HPA, and liveness probes',
-        'Implement zero-downtime CI/CD pipelines',
+        'Master Python variables, control flow, functions, and error handling',
+        'Manipulate lists, tuples, sets, and dictionaries with comprehensions',
+        'Structure reusable modules, classes, and virtual environments',
       ],
-      tags: ['Kubernetes', 'Docker', 'DevOps', 'Cloud'],
-      averageRating: 4.7,
-      ratingsCount: 64,
-      enrolledCount: 390,
+      tags: ['Python', 'Scripting', 'Data Structures', 'Automation'],
+      averageRating: 4.9,
+      ratingsCount: 275,
+      enrolledCount: 1890,
       sections: [
         {
-          title: 'Module 1: Containers & Orchestration Core',
-          description: 'Docker internals, pods, services, and ingress.',
+          title: 'Module 1: Python Core & Data Structures',
+          description: 'Syntax, idiomatic comprehensions, functions, and packages.',
           lessons: [
             {
-              title: 'Multi-Stage Docker Builds & Image Hardening',
+              title: 'Python — Complete Foundations Video',
               type: 'video',
-              videoUrl: SAMPLE_VIDEOS[3],
+              videoUrl: DEMO_VIDEO,
+              duration: 480,
+              isFreePreview: true,
+              description: 'Learn Python syntax, dynamic typing, built-in collections, and clean function design.',
+              content:
+                '# Video Summary: Python\n\nPython emphasizes readability, rapid prototyping, and a rich ecosystem spanning web engineering, scripting, and machine learning.\n\n### Key Highlights Covered in This Video\n- **Readable Syntax:** Indentation-scoped blocks, dynamic typing, and expressive f-strings.\n- **Core Data Structures:** Fast lookups with `dict` and `set`, ordered sequences with `list` and `tuple`, and concise list comprehensions.\n- **Functions & Modules:** Default/keyword arguments, `*args` / `**kwargs`, generators, and organizing packages with `venv` and `pip`.\n- **Error Handling & File I/O:** Using context managers (`with open(...)`) for safe resource cleanup.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'HTML',
+      slug: 'html',
+      subtitle: 'Structure accessible, semantic, SEO-friendly web pages using modern HTML5 elements and forms.',
+      description:
+        'Learn the foundational language of the World Wide Web. Understand document structure, semantic HTML5 landmarks, accessible forms and validation, responsive media embeds, tables, and metadata best practices.',
+      thumbnail: 'https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Web Development',
+      level: 'Beginner',
+      price: 0,
+      isFree: true,
+      instructor: instructor2._id,
+      status: 'published',
+      isFeatured: false,
+      requirements: ['Any web browser and code editor'],
+      outcomes: [
+        'Build clean HTML5 document trees with semantic landmarks',
+        'Create accessible forms with native input types and validation attributes',
+        'Embed images, audio, video, captions, and SEO metadata properly',
+      ],
+      tags: ['HTML', 'HTML5', 'Web Development', 'Accessibility'],
+      averageRating: 4.8,
+      ratingsCount: 190,
+      enrolledCount: 1610,
+      sections: [
+        {
+          title: 'Module 1: Semantic HTML5 & Accessible Forms',
+          description: 'DOM structure, semantic tags, media, and forms.',
+          lessons: [
+            {
+              title: 'HTML — Semantic Web Structure Lecture',
+              type: 'video',
+              videoUrl: DEMO_VIDEO,
+              duration: 420,
+              isFreePreview: true,
+              description: 'Master semantic HTML5 tags, headings, links, media tracks, and form accessibility.',
+              content:
+                '# Video Summary: HTML\n\nHyperText Markup Language (**HTML5**) defines the meaning and structure of every page on the web.\n\n### Key Highlights Covered in This Video\n- **Document Anatomy:** `<!DOCTYPE html>`, `<head>` metadata, viewport configuration, and the DOM tree.\n- **Semantic Landmarks:** Using `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, and `<footer>` for screen readers and SEO.\n- **Interactive Forms:** Associating `<label>` elements with `<input>`, `<select>`, and `<textarea>`, plus native HTML5 validation.\n- **Rich Media:** Embedding responsive `<img>` and `<video>` elements with `<track>` captions.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Java Script',
+      slug: 'java-script',
+      subtitle: 'Master modern ES6+ JavaScript, DOM manipulation, closures, promises, async/await, and fetch APIs.',
+      description:
+        'Bring web pages to life with JavaScript. Learn variables, lexical scope, closures, higher-order array methods, DOM events, the event loop, Promises, async/await, and modular ES6+ architecture.',
+      thumbnail: 'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Web Development',
+      level: 'Beginner',
+      price: 0,
+      isFree: true,
+      instructor: instructor2._id,
+      status: 'published',
+      isFeatured: false,
+      requirements: ['Basic HTML familiarity'],
+      outcomes: [
+        'Write clean ES6+ code using arrow functions, destructuring, and modules',
+        'Manipulate the DOM and handle browser events smoothly',
+        'Coordinate asynchronous API calls with Promises, async/await, and fetch()',
+      ],
+      tags: ['JavaScript', 'ES6', 'DOM', 'Async', 'Frontend'],
+      averageRating: 4.9,
+      ratingsCount: 245,
+      enrolledCount: 1750,
+      sections: [
+        {
+          title: 'Module 1: Modern ES6+, DOM & Async JavaScript',
+          description: 'Execution context, closures, events, and async workflows.',
+          lessons: [
+            {
+              title: 'Java Script — Modern ES6+ & Async Mastery',
+              type: 'video',
+              videoUrl: DEMO_VIDEO,
               duration: 540,
               isFreePreview: true,
-              description: 'Shrink Node/Go container images by 80% and run as non-root users.',
-              content: '# Slim Production Containers\n\nAlways separate build dependencies from runtime layers and pin explicit base digests.',
-            },
-            {
-              title: 'Kubernetes Readiness & Liveness Probes Quiz',
-              type: 'quiz',
-              duration: 420,
-              description: 'Check your understanding of pod lifecycle health checks.',
-              content: 'Complete this quiz to verify your Kubernetes core knowledge.',
-              quizSpec: {
-                title: 'Kubernetes Health Probes Quiz',
-                timeLimitMinutes: 7,
-                passingScore: 70,
-                isFinalExam: true,
-                questions: [
-                  {
-                    questionText: 'Which probe determines whether a pod should receive Service traffic?',
-                    type: 'single',
-                    options: ['Readiness probe', 'Startup probe', 'Liveness probe', 'Cron probe'],
-                    correctAnswers: [0],
-                    explanation: 'Readiness probes remove unready pods from Service endpoints without restarting them.',
-                    points: 50,
-                  },
-                  {
-                    questionText: 'What happens when a Liveness probe repeatedly fails?',
-                    type: 'single',
-                    options: ['Traffic is paused indefinitely', 'Kubelet restarts the container', 'The cluster shuts down', 'TLS certs rotate'],
-                    correctAnswers: [1],
-                    explanation: 'Failed liveness probes trigger kubelet to restart the stuck container.',
-                    points: 50,
-                  },
-                ],
-              },
+              description: 'Explore modern JavaScript syntax, closures, DOM interactivity, and the event loop.',
+              content:
+                '# Video Summary: Java Script\n\nJavaScript is the dynamic programming language of the browser and modern full-stack web applications.\n\n### Key Highlights Covered in This Video\n- **Modern ES6+ Syntax:** `let` & `const`, template literals, destructuring, spread/rest operators, and arrow functions.\n- **Functions & Closures:** First-class functions, lexical scoping, and functional array pipelines (`map`, `filter`, `reduce`).\n- **DOM & Event Delegation:** Selecting nodes, updating UI state, and listening to user interactions efficiently.\n- **Event Loop & Async/Await:** How microtasks, `Promise` chains, and `async/await` keep UIs non-blocking during `fetch()` requests.',
             },
           ],
         },
       ],
     },
     {
-      title: 'Neural Networks & PyTorch from Scratch',
-      slug: 'neural-networks-pytorch-from-scratch',
-      subtitle: 'Understand backpropagation, tensors, attention mechanisms, and train vision & NLP models.',
+      title: 'CSS',
+      slug: 'css',
+      subtitle: 'Design responsive, pixel-perfect layouts with Flexbox, CSS Grid, custom properties, and animations.',
       description:
-        'Demystify deep learning by building autograd engines and modern neural architectures step by step in PyTorch.',
-      thumbnail: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[0],
-      category: 'AI & Machine Learning',
+        'Transform plain markup into polished responsive interfaces. Master the CSS box model, specificity, cascade layers, Flexbox, CSS Grid, responsive media queries, CSS variables, transitions, and keyframe animations.',
+      thumbnail: 'https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Web Development',
       level: 'Beginner',
-      price: 79,
-      discountPrice: 39,
-      isFree: false,
-      instructor: instructor1._id,
+      price: 0,
+      isFree: true,
+      instructor: instructor2._id,
       status: 'published',
       isFeatured: false,
-      requirements: ['High school algebra', 'Basic Python syntax'],
+      requirements: ['Basic HTML structure knowledge'],
       outcomes: [
-        'Implement gradient descent and backpropagation intuitively',
-        'Train CNNs and Transformer blocks in PyTorch',
-        'Diagnose overfitting and tune learning rate schedules',
+        'Master the CSS box model, positioning, cascade, and specificity',
+        'Build fluid 1D and 2D layouts using Flexbox and CSS Grid',
+        'Create themeable design tokens with CSS custom properties and smooth animations',
       ],
-      tags: ['PyTorch', 'Deep Learning', 'Python', 'Neural Networks'],
-      averageRating: 4.9,
-      ratingsCount: 83,
-      enrolledCount: 510,
+      tags: ['CSS', 'Flexbox', 'CSS Grid', 'Responsive Design'],
+      averageRating: 4.8,
+      ratingsCount: 178,
+      enrolledCount: 1490,
       sections: [
         {
-          title: 'Module 1: Tensors & Autograd Intuition',
-          description: 'Computational graphs and optimization.',
+          title: 'Module 1: Box Model, Flexbox, Grid & Responsive UI',
+          description: 'Modern layout engines, fluid typography, and animations.',
           lessons: [
             {
-              title: 'How Backpropagation Actually Works',
+              title: 'CSS — Modern Layouts & Styling Lecture',
               type: 'video',
-              videoUrl: SAMPLE_VIDEOS[0],
+              videoUrl: DEMO_VIDEO,
               duration: 460,
               isFreePreview: true,
-              description: 'Visualizing the chain rule across computational graphs.',
-              content: '# Chain Rule & Gradients\n\nEvery forward pass builds a dynamic DAG of operations that PyTorch differentiates in reverse.',
+              description: 'Learn how Flexbox, CSS Grid, custom variables, and transitions work together.',
+              content:
+                '# Video Summary: CSS\n\nCascading Style Sheets (**CSS**) control layout, visual hierarchy, color systems, responsiveness, and motion across devices.\n\n### Key Highlights Covered in This Video\n- **Box Model & Sizing:** Using `box-sizing: border-box`, margin, padding, border, and logical properties.\n- **Flexbox vs. CSS Grid:** One-dimensional alignment with Flexbox (`justify-content`, `align-items`) and two-dimensional page grids (`grid-template-columns`).\n- **Responsive Design:** Fluid units (`rem`, `%`, `clamp()`), mobile-first breakpoints, and container queries.\n- **Custom Properties & Motion:** Defining reusable `--theme` variables and GPU-friendly `transform` / `opacity` transitions.',
             },
           ],
         },
       ],
     },
     {
-      title: 'React 19, Vite & Frontend Performance Engineering',
-      slug: 'react-vite-performance-engineering',
-      subtitle: 'Eliminate re-renders, master code-splitting, virtualized lists, and Core Web Vitals optimization.',
+      title: 'Node JS',
+      slug: 'node-js',
+      subtitle: 'Build fast, scalable backend APIs with Node.js event-driven architecture, streams, and Express.',
       description:
-        'A hands-on engineering course focused on making React applications feel instantaneous even with massive datasets and real-time streams.',
-      thumbnail: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[2],
+        'Take JavaScript to the server with Node.js. Understand V8 and libuv non-blocking I/O, ES modules, file system & streams, RESTful API routing with Express, middleware pipelines, authentication, and error handling.',
+      thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
       category: 'Web Development',
       level: 'Intermediate',
       price: 0,
@@ -636,67 +688,74 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
       instructor: instructor2._id,
       status: 'published',
       isFeatured: false,
-      requirements: ['Experience building React apps with hooks'],
+      requirements: ['Working knowledge of JavaScript'],
       outcomes: [
-        'Profile render waterfalls using React DevTools Profiler',
-        'Apply route-based lazy loading and bundle chunking in Vite',
-        'Design high-throughput Zustand selectors',
+        'Understand Node.js event loop, non-blocking I/O, buffers, and streams',
+        'Build modular REST APIs with Express routers and middleware',
+        'Implement request validation, authentication, and centralized error handling',
       ],
-      tags: ['React', 'Vite', 'Performance', 'Frontend'],
-      averageRating: 4.75,
-      ratingsCount: 110,
-      enrolledCount: 920,
+      tags: ['Node.js', 'Express', 'Backend', 'REST API'],
+      averageRating: 4.85,
+      ratingsCount: 162,
+      enrolledCount: 1340,
       sections: [
         {
-          title: 'Module 1: Render Profiling & State Granularity',
-          description: 'Keep 60fps under heavy updates.',
+          title: 'Module 1: Node.js Runtime & Express REST APIs',
+          description: 'Event-driven runtime, modules, streams, and Express servers.',
           lessons: [
             {
-              title: 'Atomic Selectors & Preventing Cascade Re-renders',
-              type: 'article',
-              duration: 330,
+              title: 'Node JS — Backend Architecture Lecture',
+              type: 'video',
+              videoUrl: DEMO_VIDEO,
+              duration: 530,
               isFreePreview: true,
-              description: 'Structure Zustand stores and memoization boundaries properly.',
-              content: '# Atomic State Subscriptions\n\nSubscribe only to the slice you render: `const user = useAuthStore((s) => s.user)` instead of destructuring the whole store.',
+              description: 'Explore how Node.js handles concurrent connections and structures Express APIs.',
+              content:
+                '# Video Summary: Node JS\n\nNode.js is an asynchronous, event-driven JavaScript runtime built on Chrome\'s V8 engine for high-throughput network services.\n\n### Key Highlights Covered in This Video\n- **Single-Threaded Event Loop:** Offloading file, DNS, and network I/O via **libuv** without blocking the main JS thread.\n- **Modules & Streams:** ES Modules (`import`/`export`), `fs/promises`, and processing large files in chunks with Node Streams.\n- **Express Middleware Pipeline:** Structuring routes, controllers, JSON body parsing, CORS, and authentication guards.\n- **Production Readiness:** Environment variables, graceful shutdown, and centralized error-handling middleware.',
             },
           ],
         },
       ],
     },
     {
-      title: 'Zero-Trust Cloud Security & API Hardening',
-      slug: 'zero-trust-cloud-security-api-hardening',
-      subtitle: 'Protect APIs against OWASP Top 10, credential stuffing, and lateral movement in cloud workloads.',
+      title: 'Introduction to C and C++',
+      slug: 'introduction-to-c-and-cpp',
+      subtitle: 'Master systems programming, pointers, memory management, data structures, and C++ OOP & STL.',
       description:
-        'Comprehensive security engineering course awaiting final admin moderation review.',
-      thumbnail: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&q=80',
-      previewVideoUrl: SAMPLE_VIDEOS[3],
-      category: 'Cybersecurity',
-      level: 'Advanced',
-      price: 95,
-      isFree: false,
-      instructor: instructor1._id,
-      status: 'pending',
+        'Build deep computer science intuition by learning how software interacts directly with memory and hardware. Cover C compilation, pointers, arrays, structs, stack vs. heap allocation, and modern C++ classes, RAII, templates, and the Standard Template Library (STL).',
+      thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1200&q=80',
+      previewVideoUrl: DEMO_VIDEO,
+      category: 'Programming Languages',
+      level: 'Beginner',
+      price: 0,
+      isFree: true,
+      instructor: instructor2._id,
+      status: 'published',
       isFeatured: false,
-      requirements: ['Networking & HTTP fundamentals'],
-      outcomes: ['Implement mTLS, strict CSP headers, and RBAC policy enforcement'],
-      tags: ['Security', 'OWASP', 'Zero Trust'],
-      averageRating: 0,
-      ratingsCount: 0,
-      enrolledCount: 0,
+      requirements: ['Curiosity about how computers work under the hood'],
+      outcomes: [
+        'Compile C and C++ programs and understand preprocessing, linking, and memory layout',
+        'Work confidently with pointers, references, arrays, and dynamic memory',
+        'Write fast, safe C++ code using classes, RAII, smart pointers, and STL containers',
+      ],
+      tags: ['C', 'C++', 'Pointers', 'Memory Management', 'STL'],
+      averageRating: 4.9,
+      ratingsCount: 195,
+      enrolledCount: 1520,
       sections: [
         {
-          title: 'Module 1: Threat Modeling Modern APIs',
-          description: 'Mapping attack surfaces before writing code.',
+          title: 'Module 1: C Memory Model & Modern C++ Foundations',
+          description: 'Compilation pipeline, pointers, RAII, and STL containers.',
           lessons: [
             {
-              title: 'Zero-Trust Principles for Microservices',
+              title: 'Introduction to C and C++ — Systems Lecture',
               type: 'video',
-              videoUrl: SAMPLE_VIDEOS[3],
-              duration: 410,
+              videoUrl: DEMO_VIDEO,
+              duration: 580,
               isFreePreview: true,
-              description: 'Never trust implicit network boundaries.',
-              content: '# Verify Explicitly\n\nAuthenticate and authorize every request regardless of network origin.',
+              description: 'Understand stack vs. heap memory, pointers, structs, C++ classes, and STL vectors/maps.',
+              content:
+                '# Video Summary: Introduction to C and C++\n\nC and C++ form the performance backbone of operating systems, game engines, compilers, embedded devices, and AI runtimes.\n\n### Key Highlights Covered in This Video\n- **Compilation Pipeline:** Preprocessing, compiling, assembling, and linking source code into native machine executables.\n- **Pointers & Memory Layout:** Understanding memory addresses (`&`), dereferencing (`*`), stack frames, and heap allocation.\n- **From C Structs to C++ Classes:** Constructors, destructors, references, function overloading, and **RAII** resource safety.\n- **Standard Template Library (STL):** Leveraging `std::vector`, `std::string`, `std::unordered_map`, and `<algorithm>` for high-speed code.',
             },
           ],
         },
@@ -705,7 +764,7 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
   ];
 
   const createdCourses = [];
-  const courseLessonMap = {}; // slug -> { lessons: [], quizzes: [], assignments: [] }
+  const courseLessonMap = {};
 
   for (const spec of coursesSpec) {
     const { sections, ...courseFields } = spec;
@@ -769,23 +828,31 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
     await course.save();
   }
 
-  const mernCourse = createdCourses[0];
-  const aiCourse = createdCourses[1];
-  const uxCourse = createdCourses[2];
-  const k8sCourse = createdCourses[3];
+  const introAiCourse = createdCourses[0];
+  const introMlCourse = createdCourses[1];
+  const introDlCourse = createdCourses[2];
+  const javaCourse = createdCourses[3];
+  const pythonCourse = createdCourses[4];
+  const htmlCourse = createdCourses[5];
+  const jsCourse = createdCourses[6];
+  const cssCourse = createdCourses[7];
+  const nodeCourse = createdCourses[8];
+  const cppCourse = createdCourses[9];
 
-  const mernLessons = courseLessonMap[mernCourse.slug].lessons;
-  const aiLessons = courseLessonMap[aiCourse.slug].lessons;
-  const uxLessons = courseLessonMap[uxCourse.slug].lessons;
-  const k8sLessons = courseLessonMap[k8sCourse.slug].lessons;
+  const introAiLessons = courseLessonMap[introAiCourse.slug].lessons;
+  const introMlLessons = courseLessonMap[introMlCourse.slug].lessons;
+  const introDlLessons = courseLessonMap[introDlCourse.slug].lessons;
+  const javaLessons = courseLessonMap[javaCourse.slug].lessons;
+  const pythonLessons = courseLessonMap[pythonCourse.slug].lessons;
+  const jsLessons = courseLessonMap[jsCourse.slug].lessons;
 
-  // 4. Coupons
+  // 4. Coupons (in ₹)
   await Coupon.insertMany([
     {
       code: 'WELCOME50',
       discountType: 'percent',
       discountValue: 50,
-      maxDiscountAmount: 50,
+      maxDiscountAmount: 25,
       usageLimit: 500,
       usedCount: 24,
       expiresAt: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
@@ -796,7 +863,7 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
       code: 'FLAT20',
       discountType: 'flat',
       discountValue: 20,
-      minPurchaseAmount: 35,
+      minPurchaseAmount: 40,
       usageLimit: 200,
       usedCount: 11,
       expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
@@ -805,346 +872,277 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
     },
   ]);
 
-  // 5. Orders & Enrollments
-  const order1 = await Order.create({
-    invoiceNumber: 'INV-2026-1001',
-    student: student1._id,
-    course: mernCourse._id,
-    originalAmount: 89,
-    discountAmount: 40,
-    finalAmount: 49,
-    couponCode: 'WELCOME50',
-    paymentMethod: 'card_demo',
-    status: 'paid',
-    transactionId: 'TXN-DEMO-90812',
-    createdAt: daysAgo(15),
-  });
+  // 5. Orders & Enrollments (Total ₹550 distributed across the last 6 months so Admin & Instructor graphs look vibrant!)
+  const ordersSpec = [
+    { inv: 'INV-2026-1001', student: student1._id, course: introAiCourse._id, amount: 50, days: 150 },
+    { inv: 'INV-2026-1002', student: student4._id, course: introAiCourse._id, amount: 50, days: 120 },
+    { inv: 'INV-2026-1003', student: student5._id, course: introMlCourse._id, amount: 50, days: 95 },
+    { inv: 'INV-2026-1004', student: student1._id, course: introMlCourse._id, amount: 50, days: 90 },
+    { inv: 'INV-2026-1005', student: student2._id, course: introAiCourse._id, amount: 50, days: 62 },
+    { inv: 'INV-2026-1006', student: student6._id, course: introDlCourse._id, amount: 50, days: 58 },
+    { inv: 'INV-2026-1007', student: student3._id, course: introAiCourse._id, amount: 50, days: 32 },
+    { inv: 'INV-2026-1008', student: student4._id, course: introMlCourse._id, amount: 50, days: 26 },
+    { inv: 'INV-2026-1009', student: student1._id, course: introDlCourse._id, amount: 50, days: 2 },
+    { inv: 'INV-2026-1010', student: student5._id, course: introAiCourse._id, amount: 50, days: 1 },
+    { inv: 'INV-2026-1011', student: student2._id, course: introDlCourse._id, amount: 50, days: 0 },
+  ];
 
-  const order2 = await Order.create({
-    invoiceNumber: 'INV-2026-1002',
-    student: student1._id,
-    course: aiCourse._id,
-    originalAmount: 99,
-    discountAmount: 40,
-    finalAmount: 59,
-    paymentMethod: 'card_demo',
-    status: 'paid',
-    transactionId: 'TXN-DEMO-90845',
-    createdAt: daysAgo(10),
-  });
+  const createdOrders = [];
+  for (let i = 0; i < ordersSpec.length; i++) {
+    const o = ordersSpec[i];
+    const doc = await Order.create({
+      invoiceNumber: o.inv,
+      student: o.student,
+      course: o.course,
+      originalAmount: 50,
+      discountAmount: 0,
+      finalAmount: o.amount,
+      paymentMethod: 'card_demo',
+      status: 'paid',
+      transactionId: `TXN-DEMO-908${10 + i}`,
+      createdAt: daysAgo(o.days),
+    });
+    createdOrders.push(doc);
+  }
 
-  const order3 = await Order.create({
-    invoiceNumber: 'INV-2026-1003',
-    student: student2._id,
-    course: mernCourse._id,
-    originalAmount: 89,
-    discountAmount: 40,
-    finalAmount: 49,
-    paymentMethod: 'card_demo',
-    status: 'paid',
-    transactionId: 'TXN-DEMO-90901',
-    createdAt: daysAgo(6),
-  });
-
-  const order4 = await Order.create({
-    invoiceNumber: 'INV-2026-1004',
-    student: student3._id,
-    course: k8sCourse._id,
-    originalAmount: 119,
-    discountAmount: 50,
-    finalAmount: 69,
-    paymentMethod: 'card_demo',
-    status: 'paid',
-    transactionId: 'TXN-DEMO-90944',
-    createdAt: daysAgo(18),
-  });
-
-  // Enrollments
   await Enrollment.insertMany([
-    {
-      student: student1._id,
-      course: mernCourse._id,
-      status: 'active',
-      pricePaid: 49,
-      order: order1._id,
-      completionPercent: 67,
-      lastAccessedAt: daysAgo(0),
-    },
-    {
-      student: student1._id,
-      course: aiCourse._id,
-      status: 'completed',
-      pricePaid: 59,
-      order: order2._id,
-      completionPercent: 100,
-      lastAccessedAt: daysAgo(2),
-      completedAt: daysAgo(2),
-    },
-    {
-      student: student1._id,
-      course: uxCourse._id,
-      status: 'active',
-      pricePaid: 0,
-      completionPercent: 50,
-      lastAccessedAt: daysAgo(1),
-    },
-    {
-      student: student2._id,
-      course: mernCourse._id,
-      status: 'active',
-      pricePaid: 49,
-      order: order3._id,
-      completionPercent: 33,
-      lastAccessedAt: daysAgo(1),
-    },
-    {
-      student: student2._id,
-      course: uxCourse._id,
-      status: 'active',
-      pricePaid: 0,
-      completionPercent: 50,
-      lastAccessedAt: daysAgo(2),
-    },
-    {
-      student: student3._id,
-      course: k8sCourse._id,
-      status: 'active',
-      pricePaid: 69,
-      order: order4._id,
-      completionPercent: 20,
-      lastAccessedAt: daysAgo(12), // triggers At-Risk Alert (>7 days inactive)
-    },
+    // Paid enrollments matching the 11 orders across months (Total ₹550)
+    { student: student1._id, course: introAiCourse._id, status: 'completed', pricePaid: 50, order: createdOrders[0]._id, completionPercent: 100, lastAccessedAt: daysAgo(1), completedAt: daysAgo(1), createdAt: daysAgo(150) },
+    { student: student4._id, course: introAiCourse._id, status: 'completed', pricePaid: 50, order: createdOrders[1]._id, completionPercent: 100, lastAccessedAt: daysAgo(3), completedAt: daysAgo(10), createdAt: daysAgo(125) },
+    { student: student5._id, course: introMlCourse._id, status: 'active', pricePaid: 50, order: createdOrders[2]._id, completionPercent: 75, lastAccessedAt: daysAgo(2), createdAt: daysAgo(115) },
+    { student: student1._id, course: introMlCourse._id, status: 'active', pricePaid: 50, order: createdOrders[3]._id, completionPercent: 60, lastAccessedAt: daysAgo(0), createdAt: daysAgo(92) },
+    { student: student2._id, course: introAiCourse._id, status: 'active', pricePaid: 50, order: createdOrders[4]._id, completionPercent: 80, lastAccessedAt: daysAgo(1), createdAt: daysAgo(85) },
+    { student: student6._id, course: introDlCourse._id, status: 'active', pricePaid: 50, order: createdOrders[5]._id, completionPercent: 45, lastAccessedAt: daysAgo(4), createdAt: daysAgo(64) },
+    { student: student3._id, course: introAiCourse._id, status: 'active', pricePaid: 50, order: createdOrders[6]._id, completionPercent: 20, lastAccessedAt: daysAgo(12), createdAt: daysAgo(58) },
+    { student: student4._id, course: introMlCourse._id, status: 'active', pricePaid: 50, order: createdOrders[7]._id, completionPercent: 90, lastAccessedAt: daysAgo(1), createdAt: daysAgo(35) },
+    { student: student1._id, course: introDlCourse._id, status: 'completed', pricePaid: 50, order: createdOrders[8]._id, completionPercent: 100, lastAccessedAt: daysAgo(1), completedAt: daysAgo(1), createdAt: daysAgo(2) },
+    { student: student5._id, course: introAiCourse._id, status: 'active', pricePaid: 50, order: createdOrders[9]._id, completionPercent: 55, lastAccessedAt: daysAgo(1), createdAt: daysAgo(1) },
+    { student: student2._id, course: introDlCourse._id, status: 'active', pricePaid: 50, order: createdOrders[10]._id, completionPercent: 35, lastAccessedAt: daysAgo(0), createdAt: daysAgo(0) },
+
+    // Free course enrollments distributed across tracks & months
+    { student: student1._id, course: pythonCourse._id, status: 'completed', pricePaid: 0, completionPercent: 100, lastAccessedAt: daysAgo(1), createdAt: daysAgo(140) },
+    { student: student2._id, course: jsCourse._id, status: 'completed', pricePaid: 0, completionPercent: 100, lastAccessedAt: daysAgo(2), createdAt: daysAgo(95) },
+    { student: student3._id, course: cppCourse._id, status: 'active', pricePaid: 0, completionPercent: 25, lastAccessedAt: daysAgo(12), createdAt: daysAgo(60) },
+    { student: student4._id, course: javaCourse._id, status: 'active', pricePaid: 0, completionPercent: 70, lastAccessedAt: daysAgo(2), createdAt: daysAgo(30) },
+    { student: student5._id, course: htmlCourse._id, status: 'completed', pricePaid: 0, completionPercent: 100, lastAccessedAt: daysAgo(2), createdAt: daysAgo(25) },
+    { student: student5._id, course: cssCourse._id, status: 'active', pricePaid: 0, completionPercent: 85, lastAccessedAt: daysAgo(1), createdAt: daysAgo(1) },
+    { student: student6._id, course: nodeCourse._id, status: 'active', pricePaid: 0, completionPercent: 65, lastAccessedAt: daysAgo(0), createdAt: daysAgo(0) },
   ]);
 
-  // 6. Progress
+  // 6. Progress across multiple lessons so Lesson Completion Funnel & Student stats are well populated
   await Progress.insertMany([
     {
       student: student1._id,
-      course: mernCourse._id,
-      completedLessons: mernLessons.slice(0, 4).map((l) => l._id),
-      lessonPositions: { [mernLessons[0]._id.toString()]: 185 },
-      lastLesson: mernLessons[3]._id,
-      totalStudySeconds: 5400,
-      percentComplete: 67,
-    },
-    {
-      student: student1._id,
-      course: aiCourse._id,
-      completedLessons: aiLessons.map((l) => l._id),
-      lessonPositions: { [aiLessons[0]._id.toString()]: 480 },
-      lastLesson: aiLessons[aiLessons.length - 1]._id,
+      course: introAiCourse._id,
+      completedLessons: introAiLessons.map((l) => l._id),
+      lessonPositions: { [introAiLessons[0]._id.toString()]: 10 },
+      lastLesson: introAiLessons[introAiLessons.length - 1]._id,
       totalStudySeconds: 4200,
       percentComplete: 100,
     },
     {
       student: student1._id,
-      course: uxCourse._id,
-      completedLessons: [uxLessons[0]._id],
-      lastLesson: uxLessons[1]._id,
-      totalStudySeconds: 900,
-      percentComplete: 50,
+      course: introMlCourse._id,
+      completedLessons: [introMlLessons[0]._id],
+      lastLesson: introMlLessons[0]._id,
+      totalStudySeconds: 2400,
+      percentComplete: 60,
+    },
+    {
+      student: student1._id,
+      course: introDlCourse._id,
+      completedLessons: introDlLessons.map((l) => l._id),
+      lastLesson: introDlLessons[0]._id,
+      totalStudySeconds: 3100,
+      percentComplete: 100,
+    },
+    {
+      student: student1._id,
+      course: pythonCourse._id,
+      completedLessons: pythonLessons.map((l) => l._id),
+      lastLesson: pythonLessons[0]._id,
+      totalStudySeconds: 1800,
+      percentComplete: 100,
     },
     {
       student: student2._id,
-      course: mernCourse._id,
-      completedLessons: mernLessons.slice(0, 2).map((l) => l._id),
-      lastLesson: mernLessons[2]._id,
-      totalStudySeconds: 1800,
-      percentComplete: 33,
+      course: introAiCourse._id,
+      completedLessons: [introAiLessons[0]._id],
+      lastLesson: introAiLessons[0]._id,
+      totalStudySeconds: 1900,
+      percentComplete: 80,
     },
     {
-      student: student3._id,
-      course: k8sCourse._id,
-      completedLessons: [],
-      lastLesson: k8sLessons[0]._id,
-      totalStudySeconds: 300,
-      percentComplete: 0,
+      student: student2._id,
+      course: jsCourse._id,
+      completedLessons: jsLessons.map((l) => l._id),
+      lastLesson: jsLessons[0]._id,
+      totalStudySeconds: 2100,
+      percentComplete: 100,
+    },
+    {
+      student: student4._id,
+      course: introAiCourse._id,
+      completedLessons: introAiLessons.map((l) => l._id),
+      lastLesson: introAiLessons[0]._id,
+      totalStudySeconds: 3600,
+      percentComplete: 100,
+    },
+    {
+      student: student4._id,
+      course: javaCourse._id,
+      completedLessons: javaLessons.map((l) => l._id),
+      lastLesson: javaLessons[0]._id,
+      totalStudySeconds: 2200,
+      percentComplete: 70,
+    },
+    {
+      student: student5._id,
+      course: introMlCourse._id,
+      completedLessons: [introMlLessons[0]._id],
+      lastLesson: introMlLessons[0]._id,
+      totalStudySeconds: 2000,
+      percentComplete: 75,
     },
   ]);
 
-  // 7. Quiz Attempts
-  const aiQuiz = courseLessonMap[aiCourse.slug].quizzes[0];
-  const mernQuiz = courseLessonMap[mernCourse.slug].quizzes[0];
-  const k8sQuiz = courseLessonMap[k8sCourse.slug].quizzes[0];
-
-  await QuizAttempt.insertMany([
-    {
+  // 7. Quiz Attempts & Submissions
+  const aiQuiz = courseLessonMap[introAiCourse.slug].quizzes[0];
+  if (aiQuiz) {
+    await QuizAttempt.create({
       quiz: aiQuiz._id,
-      course: aiCourse._id,
+      course: introAiCourse._id,
       student: student1._id,
       scorePercent: 100,
       earnedPoints: 100,
       totalPoints: 100,
       passed: true,
-      timeSpentSeconds: 145,
+      timeSpentSeconds: 120,
       answers: aiQuiz.questions.map((q) => ({
         questionId: q._id,
         selectedOptions: q.correctAnswers,
         isCorrect: true,
         pointsEarned: q.points,
       })),
-    },
-    {
-      quiz: mernQuiz._id,
-      course: mernCourse._id,
-      student: student1._id,
-      scorePercent: 75,
-      earnedPoints: 75,
-      totalPoints: 100,
-      passed: true,
-      timeSpentSeconds: 210,
-      answers: [],
-    },
-    {
-      quiz: k8sQuiz._id,
-      course: k8sCourse._id,
-      student: student3._id,
-      scorePercent: 40,
-      earnedPoints: 40,
-      totalPoints: 100,
-      passed: false,
-      timeSpentSeconds: 190,
-      answers: [],
-    },
-  ]);
+    });
+  }
 
-  // 8. Assignment Submissions (1 pending for instructor grading queue, 1 graded)
-  const mernAssignment = courseLessonMap[mernCourse.slug].assignments[0];
-  await Submission.insertMany([
-    {
-      assignment: mernAssignment._id,
-      course: mernCourse._id,
+  const mlAssignment = courseLessonMap[introMlCourse.slug].assignments[0];
+  if (mlAssignment) {
+    await Submission.create({
+      assignment: mlAssignment._id,
+      course: introMlCourse._id,
       student: student1._id,
-      textContent:
-        'Implemented a multi-tenant Notification schema indexed by { recipient: 1, createdAt: -1 } with Socket.IO user rooms and Redis rate-limiting.',
-      linkUrl: 'https://github.com/demo/smartlms-notification-architecture',
+      textContent: 'Selected engagement frequency, video watch completion, and quiz scores with stratified 5-fold cross-validation.',
       status: 'submitted',
-    },
-    {
-      assignment: mernAssignment._id,
-      course: mernCourse._id,
-      student: student2._id,
-      textContent: 'Designed notification queues with exponential backoff and audit log triggers.',
-      linkUrl: 'https://github.com/demo/liam-notification-service',
-      status: 'graded',
-      score: 92,
-      feedback: 'Excellent Socket.IO room separation and crisp schema indexing. Great work!',
-      gradedBy: instructor2._id,
-      gradedAt: daysAgo(1),
-    },
-  ]);
+    });
+  }
 
-  // 9. Timestamped Notes & Discussions
-  await Note.insertMany([
-    {
-      student: student1._id,
-      course: mernCourse._id,
-      lesson: mernLessons[0]._id,
-      timestampSeconds: 42,
-      content: 'Important: Validate request payloads with Zod before Mongoose queries.',
-      isBookmark: true,
-    },
-    {
-      student: student1._id,
-      course: mernCourse._id,
-      lesson: mernLessons[0]._id,
-      timestampSeconds: 135,
-      content: 'Centralized async error middleware prevents unhandled rejections.',
-      isBookmark: false,
-    },
-  ]);
+  // 8. Notes & Starter Comments across courses
+  await Note.create({
+    student: student1._id,
+    course: introAiCourse._id,
+    lesson: introAiLessons[0]._id,
+    timestampSeconds: 5,
+    content: 'Rational agents select actions that maximize expected performance.',
+    isBookmark: true,
+  });
 
   await Discussion.insertMany([
     {
-      course: mernCourse._id,
-      lesson: mernLessons[0]._id,
+      course: introAiCourse._id,
+      lesson: introAiLessons[0]._id,
       author: student1._id,
-      title: 'Best place to hash refresh tokens before saving?',
-      content: 'Should we hash the refresh token with SHA-256 or bcrypt before storing in User.refreshTokenHash?',
-      upvotes: [student2._id, instructor2._id],
+      authorName: student1.name,
+      title: 'Great introduction to AI concepts!',
+      content: 'The breakdown between symbolic search and data-driven machine learning made everything click.',
+      upvotes: [student2._id, instructor1._id],
       isResolved: true,
       replies: [
         {
-          author: instructor2._id,
-          content: 'Great question! For high-entropy JWTs, SHA-256 via Node crypto is fast and collision-resistant, whereas bcrypt is essential for user passwords.',
+          author: instructor1._id,
+          authorName: instructor1.name,
+          content: 'Glad it helped! Make sure to click the Content button above to review the key takeaways.',
           isInstructorAnswer: true,
         },
       ],
     },
     {
-      course: aiCourse._id,
-      lesson: aiLessons[0]._id,
+      course: pythonCourse._id,
+      lesson: pythonLessons[0]._id,
       author: student2._id,
-      title: 'How much lesson context should we pass to Gemini?',
-      content: 'Is passing the full markdown article safe for token limits?',
+      authorName: student2.name,
+      title: 'Super clear Python walkthrough',
+      content: 'List comprehensions and dictionary patterns are explained really cleanly in this video.',
       upvotes: [student1._id],
       replies: [],
     },
   ]);
 
-  // 10. Reviews
+  // 9. Reviews
   await Review.insertMany([
     {
-      course: mernCourse._id,
+      course: introAiCourse._id,
       student: student1._id,
       rating: 5,
-      title: 'Best production MERN architecture course',
-      comment: 'Finally a course that teaches real HTTP-only cookie refresh rotation, Zod validation, and Socket.IO cleanly.',
+      title: 'Worth every rupee!',
+      comment: 'Only ₹50 for such a clear and structured Introduction to AI course.',
     },
     {
-      course: aiCourse._id,
-      student: student1._id,
-      rating: 5,
-      title: 'Practical Gemini patterns',
-      comment: 'Loved the structured JSON quiz generation and offline fallback architecture.',
-    },
-    {
-      course: mernCourse._id,
+      course: pythonCourse._id,
       student: student2._id,
       rating: 5,
-      title: 'Crystal clear explanations',
-      comment: 'Even coming from a design background, the system architecture walkthrough made complete sense.',
+      title: 'Best free Python starter course',
+      comment: 'Instant enrollment and clear video summary right below the lecture.',
     },
   ]);
 
-  // 11. Certificate (verifiable publicly at /verify/SLMS-2026-DEMO01)
-  await Certificate.create({
-    certificateId: 'SLMS-2026-DEMO01',
-    student: student1._id,
-    course: aiCourse._id,
-    studentName: student1.name,
-    courseTitle: aiCourse.title,
-    instructorName: instructor1.name,
-    finalScore: 100,
-    issuedAt: daysAgo(2),
-    isValid: true,
-  });
+  // 10. Certificates (including verifiable /verify/SLMS-2026-DEMO01)
+  await Certificate.insertMany([
+    {
+      certificateId: 'SLMS-2026-DEMO01',
+      student: student1._id,
+      course: introAiCourse._id,
+      studentName: student1.name,
+      courseTitle: introAiCourse.title,
+      instructorName: instructor1.name,
+      finalScore: 100,
+      issuedAt: daysAgo(1),
+      isValid: true,
+    },
+    {
+      certificateId: 'SLMS-2026-DEMO02',
+      student: student1._id,
+      course: introDlCourse._id,
+      studentName: student1.name,
+      courseTitle: introDlCourse.title,
+      instructorName: instructor1.name,
+      finalScore: 95,
+      issuedAt: daysAgo(2),
+      isValid: true,
+    },
+    {
+      certificateId: 'SLMS-2026-DEMO03',
+      student: student4._id,
+      course: introAiCourse._id,
+      studentName: student4.name,
+      courseTitle: introAiCourse.title,
+      instructorName: instructor1.name,
+      finalScore: 92,
+      issuedAt: daysAgo(10),
+      isValid: true,
+    },
+  ]);
 
-  // 12. Notifications & Audit Logs
+  // 11. Notifications & Audit Logs
   await Notification.insertMany([
     {
       recipient: student1._id,
       sender: instructor1._id,
       type: 'certificate',
       title: 'Certificate Unlocked!',
-      message: `Congratulations! You earned your verified certificate for "${aiCourse.title}".`,
+      message: `Congratulations! You earned your verified certificate for "${introAiCourse.title}".`,
       link: '/verify/SLMS-2026-DEMO01',
-    },
-    {
-      recipient: student1._id,
-      sender: instructor2._id,
-      type: 'announcement',
-      title: 'Live Architecture Q&A This Friday',
-      message: 'Bring your MongoDB indexing questions for our live walkthrough in Module 2.',
-      link: `/learn/${mernCourse.slug}`,
-    },
-    {
-      recipient: student2._id,
-      sender: instructor2._id,
-      type: 'grade',
-      title: 'Assignment Graded: 92/100',
-      message: 'Marcus Sterling graded your Capstone Architecture Proposal.',
-      link: `/learn/${mernCourse.slug}`,
     },
   ]);
 
@@ -1153,33 +1151,15 @@ export async function seedDatabase({ silent = false, force = false } = {}) {
       actor: admin._id,
       actorName: admin.name,
       actorRole: admin.role,
-      action: 'COURSE_APPROVED',
+      action: 'CATALOG_CONFIGURED',
       targetType: 'Course',
-      targetId: mernCourse._id.toString(),
-      details: `Approved and featured "${mernCourse.title}"`,
-    },
-    {
-      actor: admin._id,
-      actorName: admin.name,
-      actorRole: admin.role,
-      action: 'COUPON_CREATED',
-      targetType: 'Coupon',
-      targetId: 'WELCOME50',
-      details: 'Created 50% promo coupon WELCOME50 (limit 500)',
-    },
-    {
-      actor: instructor1._id,
-      actorName: instructor1.name,
-      actorRole: instructor1.role,
-      action: 'COURSE_SUBMITTED',
-      targetType: 'Course',
-      targetId: createdCourses[6]._id.toString(),
-      details: `Submitted "${createdCourses[6].title}" for admin moderation`,
+      targetId: introAiCourse._id.toString(),
+      details: 'Published 3 paid AI/ML/DL courses (₹50) and 7 free programming/web courses',
     },
   ]);
 
   if (!silent) {
-    console.log('[Seed] Successfully seeded demo users, 7 courses, enrollments, quizzes, certificates, and analytics!');
+    console.log('[Seed] Successfully seeded 10 courses (3 paid @ ₹50, 7 free), demo videos, summaries, and comments!');
   }
   return { seeded: true };
 }

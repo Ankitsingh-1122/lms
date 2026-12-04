@@ -18,7 +18,7 @@ export function CatalogPage() {
   const [price, setPrice] = useState('all');
   const [minRating, setMinRating] = useState('');
   const [duration, setDuration] = useState('');
-  const [sort, setSort] = useState('popular');
+  const [sort, setSort] = useState('catalog');
   const [page, setPage] = useState(1);
 
   const { data: catData } = useQuery({
@@ -31,7 +31,7 @@ export function CatalogPage() {
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: '9',
+        limit: '20',
         sort,
       });
       if (search.trim()) params.set('search', search.trim());
@@ -55,7 +55,7 @@ export function CatalogPage() {
     setPrice('all');
     setMinRating('');
     setDuration('');
-    setSort('popular');
+    setSort('catalog');
     setPage(1);
     setSearchParams({});
   };
@@ -93,6 +93,7 @@ export function CatalogPage() {
                 onChange={(e) => setSort(e.target.value)}
                 className="h-10 px-3 rounded-xl text-sm bg-card border border-border"
               >
+                <option value="catalog">Course Track Order</option>
                 <option value="popular">Most Popular</option>
                 <option value="rating">Highest Rated</option>
                 <option value="newest">Newest</option>
@@ -184,9 +185,9 @@ export function CatalogPage() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="flex flex-col gap-5 max-w-4xl mx-auto">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Skeleton key={i} className="h-80 w-full" />
+              <Skeleton key={i} className="h-44 w-full" />
             ))}
           </div>
         ) : courses.length === 0 ? (
@@ -197,10 +198,10 @@ export function CatalogPage() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="flex flex-col gap-5 max-w-4xl mx-auto">
               {courses.map((course, idx) => (
-                <BlurFade key={course._id} delay={idx * 0.04}>
-                  <CourseCard course={course} />
+                <BlurFade key={course._id} delay={idx * 0.03}>
+                  <CourseCard course={course} vertical />
                 </BlurFade>
               ))}
             </div>

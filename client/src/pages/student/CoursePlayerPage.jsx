@@ -6,6 +6,8 @@ import {
   Award,
   Bookmark,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Circle,
   ExternalLink,
   FileText,
@@ -19,15 +21,16 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { getSocket } from '../../services/socket';
+import { useAuthStore } from '../../store/authStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Tabs } from '../../components/ui/Tabs';
 import { MarkdownRenderer } from '../../components/ui/MarkdownRenderer';
+import { VideoPlayer } from '../../components/player/VideoPlayer';
 import { AiStudyCompanion } from '../../components/player/AiStudyCompanion';
 import { QuizPlayer } from '../../components/player/QuizPlayer';
 import { AssignmentView } from '../../components/player/AssignmentView';
-import { BorderBeam } from '../../components/magicui/BorderBeam';
 import { ShineBorder } from '../../components/magicui/ShineBorder';
 import { triggerCelebrationConfetti } from '../../components/magicui/ConfettiBurst';
 
@@ -41,16 +44,19 @@ export function CoursePlayerPage() {
   const { slug } = useParams();
   const queryClient = useQueryClient();
   const videoRef = useRef(null);
+  const user = useAuthStore((s) => s.user);
   const { playbackRate, setPlaybackRate, isAiDrawerOpen, setAiDrawerOpen, activeTab, setActiveTab } = usePlayerStore();
 
   const [activeLessonId, setActiveLessonId] = useState(null);
+  const [showContentSummary, setShowContentSummary] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [isBookmark, setIsBookmark] = useState(false);
+  const [commentAuthor, setCommentAuthor] = useState('');
   const [qaTitle, setQaTitle] = useState('');
   const [qaContent, setQaContent] = useState('');
   const [replyDrafts, setReplyDrafts] = useState({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['course-player', slug],
     queryFn: async () => (await api.get(`/learning/player/${slug}`)).data,
   });
@@ -78,7 +84,7 @@ export function CoursePlayerPage() {
   const { data: notesData } = useQuery({
     queryKey: ['lesson-notes', activeLesson?._id],
     queryFn: async () => (await api.get(`/learning/notes/${activeLesson._id}`)).data,
-    enabled: Boolean(activeLesson?._id),
+    enabled: Boolean(activeLesson?._id && user),
   });
 
   const { data: qaData } = useQuery({
@@ -105,21 +111,6 @@ export function CoursePlayerPage() {
     };
   }, [activeLesson?._id, course?._id, queryClient]);
 
-  // Apply playback speed & resume position
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid || !activeLesson) return;
-    vid.playbackRate = playbackRate;
-    const savedPos = progress.lessonPositions?.[activeLesson._id] || 0;
-    const onLoaded = () => {
-      if (savedPos > 3 && savedPos < (vid.duration || 99999) - 5) {
-        vid.currentTime = savedPos;
-      }
-    };
-    vid.addEventListener('loadedmetadata', onLoaded);
-    return () => vid.removeEventListener('loadedmetadata', onLoaded);
-  }, [activeLesson?._id, playbackRate]);
-
   // Keyboard shortcuts (Space, J, L) when not typing
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -141,13 +132,24 @@ export function CoursePlayerPage() {
   }, []);
 
   if (isLoading) return <div className="p-16 text-center text-sm text-slate-400">Loading course player...</div>;
-  if (!course) return <div className="p-16 text-center text-sm text-rose-500">Course unavailable</div>;
+  if (error || !course) {
+    return (
+      <div className="p-16 text-center space-y-4">
+        <p className="text-sm text-rose-500">
+          {error?.response?.data?.message || 'Please enroll in this course to access the full player.'}
+        </p>
+        <Link to={`/courses/${slug}`}>
+          <Button size="sm">Back to Course Page</Button>
+        </Link>
+      </div>
+    );
+  }
 
   const completedSet = new Set((progress.completedLessons || []).map((id) => id.toString()));
   const isCompleted = activeLesson ? completedSet.has(activeLesson._id.toString()) : false;
 
   const savePosition = async (seconds) => {
-    if (!activeLesson) return;
+    if (!activeLesson || !user) return;
     try {
       await api.post('/learning/progress/position', {
         courseId: course._id,
@@ -162,6 +164,10 @@ export function CoursePlayerPage() {
 
   const toggleComplete = async () => {
     if (!activeLesson) return;
+    if (!user) {
+      toast.error('Sign in to track lesson completion and XP');
+      return;
+    }
     try {
       const { data: res } = await api.post('/learning/progress/complete', {
         courseId: course._id,
@@ -183,6 +189,10 @@ export function CoursePlayerPage() {
   const handleAddNote = async (e) => {
     e.preventDefault();
     if (!noteInput.trim() || !activeLesson) return;
+    if (!user) {
+      toast.error('Sign in to save personal timestamped notes');
+      return;
+    }
     const timestampSeconds = Math.floor(videoRef.current?.currentTime || 0);
     await api.post('/learning/notes', {
       courseId: course._id,
@@ -206,26 +216,35 @@ export function CoursePlayerPage() {
 
   const handleCreateDiscussion = async (e) => {
     e.preventDefault();
-    if (!qaTitle.trim() || !qaContent.trim()) return;
+    if (!qaContent.trim() || !activeLesson) return;
     await api.post('/learning/discussions', {
       courseId: course._id,
       lessonId: activeLesson._id,
-      title: qaTitle,
-      content: qaContent,
+      title: qaTitle.trim() || 'Comment',
+      authorName: user?.name || commentAuthor.trim() || 'Guest Learner',
+      content: qaContent.trim(),
     });
     setQaTitle('');
     setQaContent('');
     queryClient.invalidateQueries({ queryKey: ['lesson-qa', activeLesson._id] });
-    toast.success('Question posted!');
+    queryClient.invalidateQueries({ queryKey: ['course-comments', course._id] });
+    toast.success('Comment posted!');
   };
 
   const handleReply = async (discussionId) => {
     const content = replyDrafts[discussionId];
     if (!content?.trim()) return;
-    await api.post(`/learning/discussions/${discussionId}/reply`, { content });
+    await api.post(`/learning/discussions/${discussionId}/reply`, {
+      content,
+      authorName: user?.name || commentAuthor.trim() || 'Guest Learner',
+    });
     setReplyDrafts((p) => ({ ...p, [discussionId]: '' }));
     queryClient.invalidateQueries({ queryKey: ['lesson-qa', activeLesson._id] });
   };
+
+  const summaryMarkdown =
+    activeLesson?.content ||
+    `### Video Summary: ${activeLesson?.title || course.title}\n\n${activeLesson?.description || course.description}`;
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col lg:flex-row">
@@ -234,7 +253,7 @@ export function CoursePlayerPage() {
         {/* Top Player Bar */}
         <div className="px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Link to="/dashboard/student" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900">
+            <Link to={user ? '/dashboard/student' : '/courses'} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900">
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div className="min-w-0">
@@ -251,10 +270,12 @@ export function CoursePlayerPage() {
                 </Badge>
               </Link>
             )}
-            <Button variant="outline" size="sm" onClick={() => setAiDrawerOpen(true)} className="relative overflow-hidden">
-              <ShineBorder shineColor={['#6366f1', '#ec4899']} borderWidth={1} duration={8} />
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> AI Companion
-            </Button>
+            {user && (
+              <Button variant="outline" size="sm" onClick={() => setAiDrawerOpen(true)} className="relative overflow-hidden">
+                <ShineBorder shineColor={['#6366f1', '#ec4899']} borderWidth={1} duration={8} />
+                <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> AI Companion
+              </Button>
+            )}
             <Button variant={isCompleted ? 'outline' : 'primary'} size="sm" onClick={toggleComplete}>
               <CheckCircle2 className={`w-3.5 h-3.5 ${isCompleted ? 'text-emerald-500' : ''}`} />
               {isCompleted ? 'Completed' : 'Mark Complete'}
@@ -265,41 +286,44 @@ export function CoursePlayerPage() {
         {/* Media / Lesson Viewer */}
         <div className="p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-6">
           {activeLesson?.type === 'video' && (
-            <div className="space-y-2">
-              <div className="relative rounded-2xl overflow-hidden bg-black border border-border shadow-2xl">
-                <BorderBeam size={100} duration={12} colorFrom="#6366f1" colorTo="#38bdf8" />
-                <video
-                  ref={videoRef}
-                  key={activeLesson._id}
-                  src={activeLesson.videoUrl}
-                  controls
-                  onPause={(e) => savePosition(e.currentTarget.currentTime)}
-                  onEnded={() => !isCompleted && toggleComplete()}
-                  className="w-full aspect-video"
-                />
-              </div>
+            <div className="space-y-4">
+              <VideoPlayer
+                key={activeLesson._id}
+                videoRef={videoRef}
+                src={activeLesson.videoUrl || '/uploads/sample-lesson.mp4'}
+                poster={course.thumbnail}
+                title={activeLesson.title}
+                playbackRate={playbackRate}
+                onPlaybackRateChange={setPlaybackRate}
+                initialTime={progress.lessonPositions?.[activeLesson._id] || 0}
+                onPause={(sec) => savePosition(sec)}
+                onEnded={() => user && !isCompleted && toggleComplete()}
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span>Shortcuts: Space/K (Play/Pause) • J (-10s) • L (+10s)</span>
-                <div className="flex items-center gap-1.5">
-                  <span>Speed:</span>
-                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                    <button
-                      key={rate}
-                      onClick={() => {
-                        setPlaybackRate(rate);
-                        if (videoRef.current) videoRef.current.playbackRate = rate;
-                      }}
-                      className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                        playbackRate === rate
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800'
-                      }`}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
+                {/* Below Video: "Content" button to toggle Video Summary */}
+                <Button
+                  variant={showContentSummary ? 'primary' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowContentSummary((v) => !v)}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Content</span>
+                  {showContentSummary ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </Button>
               </div>
+
+              {showContentSummary && (
+                <div className="p-6 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 space-y-4">
+                  {activeLesson?.description && (
+                    <p className="text-sm text-slate-600 dark:text-zinc-300">{activeLesson.description}</p>
+                  )}
+                  <div className="pt-3 border-t border-slate-100 dark:border-zinc-800">
+                    <MarkdownRenderer content={summaryMarkdown} />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -341,158 +365,173 @@ export function CoursePlayerPage() {
             <AssignmentView assignmentId={activeLesson.assignment} />
           )}
 
-          {/* Sub-tabs: Overview, Timestamped Notes, Real-Time Q&A */}
-          <Tabs
-            activeTab={activeTab}
-            onChange={setActiveTab}
-            tabs={[
-              { id: 'overview', label: 'Lesson Notes & Overview', icon: FileText },
-              { id: 'notes', label: 'My Timestamps', icon: Bookmark, badge: notesData?.notes?.length || 0 },
-              { id: 'qa', label: 'Live Q&A', icon: MessageSquare, badge: qaData?.discussions?.length || 0 },
-            ]}
-          />
+          {/* Comment Section Directly Below Content Summary */}
+          <div className="space-y-5 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-indigo-500" />
+                Comments &amp; Lesson Discussion ({qaData?.discussions?.length || 0})
+              </h3>
 
-          {activeTab === 'overview' && (
-            <div className="p-6 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 space-y-4">
-              <p className="text-sm text-slate-600 dark:text-zinc-300">{activeLesson?.description}</p>
-              {activeLesson?.type !== 'article' && activeLesson?.content && (
-                <div className="pt-4 border-t border-slate-100 dark:border-zinc-800">
-                  <MarkdownRenderer content={activeLesson.content} />
-                </div>
+              {user && (
+                <Tabs
+                  activeTab={activeTab}
+                  onChange={setActiveTab}
+                  tabs={[
+                    { id: 'qa', label: 'Comments', icon: MessageSquare, badge: qaData?.discussions?.length || 0 },
+                    { id: 'notes', label: 'My Timestamps', icon: Bookmark, badge: notesData?.notes?.length || 0 },
+                  ]}
+                />
               )}
             </div>
-          )}
 
-          {activeTab === 'notes' && (
-            <div className="space-y-4">
-              <form onSubmit={handleAddNote} className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text"
-                  value={noteInput}
-                  onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Capture a timestamped note at the current video second..."
-                  className="flex-1 h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
-                />
-                <label className="inline-flex items-center gap-1.5 text-xs text-slate-500 px-2 cursor-pointer">
-                  <input type="checkbox" checked={isBookmark} onChange={(e) => setIsBookmark(e.target.checked)} />
-                  Bookmark
-                </label>
-                <Button type="submit" size="sm">Save Note</Button>
-              </form>
+            {(!user || activeTab !== 'notes') ? (
+              <div className="space-y-5">
+                <form onSubmit={handleCreateDiscussion} className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 space-y-3">
+                  <h4 className="text-sm font-semibold">Leave a Comment</h4>
+                  {!user && (
+                    <input
+                      type="text"
+                      value={commentAuthor}
+                      onChange={(e) => setCommentAuthor(e.target.value)}
+                      placeholder="Your name (optional)"
+                      className="w-full h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={qaTitle}
+                    onChange={(e) => setQaTitle(e.target.value)}
+                    placeholder="Headline / Topic (optional)..."
+                    className="w-full h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    value={qaContent}
+                    onChange={(e) => setQaContent(e.target.value)}
+                    placeholder="Share your thoughts or ask a question about this video..."
+                    className="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+                  />
+                  <Button type="submit" size="sm">Post Comment</Button>
+                </form>
 
-              <div className="space-y-2">
-                {(notesData?.notes || []).map((n) => (
-                  <div key={n._id} className="p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <button
-                        onClick={() => jumpToTimestamp(n.timestampSeconds)}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-500 text-xs font-mono font-semibold hover:bg-indigo-500 hover:text-white transition-colors cursor-pointer shrink-0"
-                      >
-                        {formatTimestamp(n.timestampSeconds)}
-                      </button>
-                      <div>
-                        <p className="text-sm text-slate-700 dark:text-zinc-200">{n.content}</p>
-                        {n.isBookmark && <Badge variant="amber" className="mt-1">Bookmark</Badge>}
-                      </div>
-                    </div>
-                    <button
-                      onClick={async () => {
-                        await api.delete(`/learning/notes/${n._id}`);
-                        queryClient.invalidateQueries({ queryKey: ['lesson-notes', activeLesson._id] });
-                      }}
-                      className="text-slate-400 hover:text-rose-500 p-1 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+                <div className="space-y-4">
+                  {(qaData?.discussions || []).map((d) => {
+                    const authorDisplay = d.author?.name || d.authorName || 'Guest Learner';
+                    const avatarSrc =
+                      d.author?.avatar ||
+                      `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(authorDisplay)}`;
+                    return (
+                      <div key={d._id} className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <img src={avatarSrc} alt={authorDisplay} className="w-8 h-8 rounded-full" />
+                            <div>
+                              {d.title && d.title !== 'Comment' && (
+                                <h4 className="text-sm font-semibold">{d.title}</h4>
+                              )}
+                              <p className="text-xs text-slate-400">
+                                {authorDisplay} • {new Date(d.createdAt).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {d.isResolved && <Badge variant="emerald">Instructor Answered</Badge>}
+                            {user && (
+                              <button
+                                onClick={async () => {
+                                  await api.post(`/learning/discussions/${d._id}/upvote`);
+                                  queryClient.invalidateQueries({ queryKey: ['lesson-qa', activeLesson._id] });
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800 text-xs hover:border-indigo-500 cursor-pointer"
+                              >
+                                <ThumbsUp className="w-3.5 h-3.5" /> {d.upvotes?.length || 0}
+                              </button>
+                            )}
+                          </div>
+                        </div>
 
-          {activeTab === 'qa' && (
-            <div className="space-y-5">
-              <form onSubmit={handleCreateDiscussion} className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 space-y-3">
-                <h3 className="text-sm font-semibold">Ask a Question in Live Lesson Q&amp;A</h3>
-                <input
-                  type="text"
-                  required
-                  value={qaTitle}
-                  onChange={(e) => setQaTitle(e.target.value)}
-                  placeholder="Question title..."
-                  className="w-full h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
-                />
-                <textarea
-                  required
-                  rows={2}
-                  value={qaContent}
-                  onChange={(e) => setQaContent(e.target.value)}
-                  placeholder="Describe what you're stuck on..."
-                  className="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
-                />
-                <Button type="submit" size="sm">Post Question</Button>
-              </form>
+                        <p className="text-sm text-slate-600 dark:text-zinc-300">{d.content}</p>
 
-              <div className="space-y-4">
-                {(qaData?.discussions || []).map((d) => (
-                  <div key={d._id} className="p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <img src={d.author?.avatar} alt={d.author?.name} className="w-8 h-8 rounded-full" />
-                        <div>
-                          <h4 className="text-sm font-semibold">{d.title}</h4>
-                          <p className="text-xs text-slate-400">
-                            {d.author?.name} • {new Date(d.createdAt).toLocaleDateString()}
-                          </p>
+                        {d.replies?.length > 0 && (
+                          <div className="pl-4 border-l-2 border-indigo-500/30 space-y-2.5">
+                            {d.replies.map((r) => (
+                              <div key={r._id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 text-xs">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="font-semibold">{r.author?.name || r.authorName || 'Learner'}</span>
+                                  {r.isInstructorAnswer && <Badge variant="indigo">Instructor</Badge>}
+                                </div>
+                                <p className="text-slate-600 dark:text-zinc-300">{r.content}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex gap-2 pt-2">
+                          <input
+                            type="text"
+                            value={replyDrafts[d._id] || ''}
+                            onChange={(e) => setReplyDrafts((p) => ({ ...p, [d._id]: e.target.value }))}
+                            placeholder="Write a helpful reply..."
+                            className="flex-1 h-9 px-3 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+                          />
+                          <Button size="sm" variant="outline" onClick={() => handleReply(d._id)}>
+                            Reply
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {d.isResolved && <Badge variant="emerald">Instructor Answered</Badge>}
-                        <button
-                          onClick={async () => {
-                            await api.post(`/learning/discussions/${d._id}/upvote`);
-                            queryClient.invalidateQueries({ queryKey: ['lesson-qa', activeLesson._id] });
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800 text-xs hover:border-indigo-500 cursor-pointer"
-                        >
-                          <ThumbsUp className="w-3.5 h-3.5" /> {d.upvotes?.length || 0}
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-slate-600 dark:text-zinc-300">{d.content}</p>
-
-                    {d.replies?.length > 0 && (
-                      <div className="pl-4 border-l-2 border-indigo-500/30 space-y-2.5">
-                        {d.replies.map((r) => (
-                          <div key={r._id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 text-xs">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-semibold">{r.author?.name}</span>
-                              {r.isInstructorAnswer && <Badge variant="indigo">Instructor</Badge>}
-                            </div>
-                            <p className="text-slate-600 dark:text-zinc-300">{r.content}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex gap-2 pt-2">
-                      <input
-                        type="text"
-                        value={replyDrafts[d._id] || ''}
-                        onChange={(e) => setReplyDrafts((p) => ({ ...p, [d._id]: e.target.value }))}
-                        placeholder="Write a helpful reply..."
-                        className="flex-1 h-9 px-3 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
-                      />
-                      <Button size="sm" variant="outline" onClick={() => handleReply(d._id)}>
-                        Reply
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="space-y-4">
+                <form onSubmit={handleAddNote} className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    value={noteInput}
+                    onChange={(e) => setNoteInput(e.target.value)}
+                    placeholder="Capture a timestamped note at the current video second..."
+                    className="flex-1 h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-500 px-2 cursor-pointer">
+                    <input type="checkbox" checked={isBookmark} onChange={(e) => setIsBookmark(e.target.checked)} />
+                    Bookmark
+                  </label>
+                  <Button type="submit" size="sm">Save Note</Button>
+                </form>
+
+                <div className="space-y-2">
+                  {(notesData?.notes || []).map((n) => (
+                    <div key={n._id} className="p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <button
+                          onClick={() => jumpToTimestamp(n.timestampSeconds)}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-500 text-xs font-mono font-semibold hover:bg-indigo-500 hover:text-white transition-colors cursor-pointer shrink-0"
+                        >
+                          {formatTimestamp(n.timestampSeconds)}
+                        </button>
+                        <div>
+                          <p className="text-sm text-slate-700 dark:text-zinc-200">{n.content}</p>
+                          {n.isBookmark && <Badge variant="amber" className="mt-1">Bookmark</Badge>}
+                        </div>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          await api.delete(`/learning/notes/${n._id}`);
+                          queryClient.invalidateQueries({ queryKey: ['lesson-notes', activeLesson._id] });
+                        }}
+                        className="text-slate-400 hover:text-rose-500 p-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -561,12 +600,14 @@ export function CoursePlayerPage() {
         </div>
       </aside>
 
-      <AiStudyCompanion
-        isOpen={isAiDrawerOpen}
-        onClose={() => setAiDrawerOpen(false)}
-        courseId={course._id}
-        lesson={activeLesson}
-      />
+      {user && (
+        <AiStudyCompanion
+          isOpen={isAiDrawerOpen}
+          onClose={() => setAiDrawerOpen(false)}
+          courseId={course._id}
+          lesson={activeLesson}
+        />
+      )}
     </div>
   );
 }

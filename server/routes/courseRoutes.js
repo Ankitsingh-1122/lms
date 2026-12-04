@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   createCourse,
+  createCourseComment,
   createLesson,
   createSection,
   deleteCourse,
   deleteLesson,
   deleteSection,
   getCategories,
+  getCourseComments,
   getCourseDetail,
   getCourses,
   getCurriculumForBuilder,
@@ -38,12 +40,21 @@ const courseCreateSchema = z.object({
   requirements: z.array(z.string()).optional(),
   outcomes: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
-  status: z.enum(['draft', 'pending']).optional(),
+  videoUrl: z.string().optional(),
+  summaryContent: z.string().optional(),
+  status: z.enum(['draft', 'pending', 'published']).optional(),
 });
 
 router.get('/categories', getCategories);
 router.get('/', getCourses);
 router.get('/instructor/mine', protect, authorize('instructor', 'admin'), getInstructorCourses);
+router.get('/:id/comments', getCourseComments);
+router.post(
+  '/:id/comments',
+  optionalAuth,
+  validate(z.object({ content: z.string().min(1), authorName: z.string().optional(), title: z.string().optional(), lessonId: z.string().optional() })),
+  createCourseComment
+);
 router.get('/:slug', optionalAuth, getCourseDetail);
 
 router.post('/', protect, authorize('instructor', 'admin'), validate(courseCreateSchema), createCourse);

@@ -9,7 +9,7 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
-  DollarSign,
+  IndianRupee,
   ExternalLink,
   Megaphone,
   Plus,
@@ -45,7 +45,7 @@ import { DotPattern } from '../../components/magicui/DotPattern';
 
 export function InstructorDashboardPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState('analytics');
+  const [tab, setTab] = useState('courses');
   const [createOpen, setCreateOpen] = useState(false);
   const [builderCourseId, setBuilderCourseId] = useState(null);
   const [gradingItem, setGradingItem] = useState(null);
@@ -56,10 +56,13 @@ export function InstructorDashboardPage() {
     title: '',
     subtitle: '',
     description: '',
-    category: 'Web Development',
-    level: 'Intermediate',
-    price: 49,
+    category: 'Programming Languages',
+    level: 'Beginner',
+    price: 50,
     isFree: false,
+    videoUrl: '/uploads/sample-lesson.mp4',
+    summaryContent: '',
+    status: 'published',
   });
 
   // Builder local state
@@ -112,21 +115,65 @@ export function InstructorDashboardPage() {
   const handleCreateCourse = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await api.post('/courses', courseForm);
-      toast.success('Course created! Opening Curriculum Builder...');
+      await api.post('/courses', courseForm);
+      toast.success('Course created and published to Catalog!');
       setCreateOpen(false);
-      setCourseForm({ title: '', subtitle: '', description: '', category: 'Web Development', level: 'Intermediate', price: 49, isFree: false });
+      setCourseForm({
+        title: '',
+        subtitle: '',
+        description: '',
+        category: 'Programming Languages',
+        level: 'Beginner',
+        price: 50,
+        isFree: false,
+        videoUrl: '/uploads/sample-lesson.mp4',
+        summaryContent: '',
+        status: 'published',
+      });
       queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
-      setBuilderCourseId(data.course._id);
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create course');
     }
   };
 
-  const handleSubmitForReview = async (courseId) => {
-    await api.patch(`/courses/${courseId}`, { status: 'published' });
-    toast.success('Submitted for admin moderation!');
-    queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
+  const handleDeleteCourse = async (course) => {
+    try {
+      await api.delete(`/courses/${course._id}`);
+      toast.success(`Removed "${course.title}"`);
+      if (builderCourseId === course._id) setBuilderCourseId(null);
+      queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to remove course');
+    }
+  };
+
+  const handleTogglePricing = async (course) => {
+    const nextIsFree = !course.isFree;
+    try {
+      await api.patch(`/courses/${course._id}`, {
+        isFree: nextIsFree,
+        price: nextIsFree ? 0 : 50,
+      });
+      toast.success(`Updated "${course.title}" to ${nextIsFree ? 'Free' : 'Paid (₹50)'}`);
+      queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update course pricing');
+    }
+  };
+
+  const handleTogglePublish = async (course) => {
+    const nextStatus = course.status === 'published' ? 'draft' : 'published';
+    try {
+      await api.patch(`/courses/${course._id}`, { status: nextStatus });
+      toast.success(`Course marked as ${nextStatus}`);
+      queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update course status');
+    }
   };
 
   const handleAddSection = async (e) => {
@@ -233,16 +280,31 @@ export function InstructorDashboardPage() {
                 Build curricula, generate AI quizzes, grade assignments, and monitor learner health
               </p>
             </div>
-            <ShimmerButton onClick={() => setCreateOpen(true)} background="rgba(79, 70, 229, 1)">
-              <Plus className="w-4 h-4" /> Create Course
-            </ShimmerButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const { data } = await api.post('/instructor/demo-revenue', { amount: 500 });
+                  toast.success(data.message || 'Added ₹500 revenue!');
+                  queryClient.invalidateQueries({ queryKey: ['instructor-analytics'] });
+                  queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
+                  queryClient.invalidateQueries({ queryKey: ['admin-sns-charts'] });
+                }}
+              >
+                <IndianRupee className="w-3.5 h-3.5 text-emerald-500" /> +₹500 Demo Revenue
+              </Button>
+              <ShimmerButton onClick={() => setCreateOpen(true)} background="rgba(79, 70, 229, 1)">
+                <Plus className="w-4 h-4" /> Create Course
+              </ShimmerButton>
+            </div>
           </div>
         </BlurFade>
 
         {/* KPI Cards with MagicCard + NumberTicker */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {[
-            { label: 'Total Revenue', value: kpis.totalRevenue || 0, prefix: '$', icon: DollarSign, color: 'text-emerald-500' },
+            { label: 'Total Revenue', value: kpis.totalRevenue || 0, prefix: '₹', icon: IndianRupee, color: 'text-emerald-500' },
             { label: 'Unique Students', value: kpis.totalStudents || 0, icon: Users, color: 'text-indigo-500' },
             { label: 'Avg Completion', value: kpis.avgCompletion || 0, suffix: '%', icon: CheckCircle2, color: 'text-cyan-500' },
             { label: 'Pending Grading', value: kpis.pendingGradingCount || 0, icon: ClipboardCheck, color: 'text-amber-500' },
@@ -268,8 +330,8 @@ export function InstructorDashboardPage() {
         activeTab={tab}
         onChange={setTab}
         tabs={[
+          { id: 'courses', label: 'Course Control (Add / Remove)', icon: BookOpen, badge: courses.length },
           { id: 'analytics', label: 'Analytics & At-Risk', icon: BarChart3 },
-          { id: 'courses', label: 'My Courses & Builder', icon: BookOpen, badge: courses.length },
           { id: 'grading', label: 'Grading Queue', icon: ClipboardCheck, badge: kpis.pendingGradingCount || 0 },
           { id: 'announce', label: 'Announcements', icon: Megaphone },
         ]}
@@ -287,7 +349,7 @@ export function InstructorDashboardPage() {
                     <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                     <YAxis tick={{ fontSize: 12 }} />
                     <Tooltip />
-                    <Area type="monotone" dataKey="revenue" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} name="Revenue ($)" />
+                    <Area type="monotone" dataKey="revenue" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} name="Revenue (₹)" />
                     <Area type="monotone" dataKey="enrollments" stroke="#10b981" fill="#10b981" fillOpacity={0.15} name="Enrollments" />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -352,40 +414,86 @@ export function InstructorDashboardPage() {
       )}
 
       {tab === 'courses' && (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map((c) => (
-            <div key={c._id} className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 overflow-hidden flex flex-col">
-              <img src={c.thumbnail} alt={c.title} className="aspect-video object-cover" />
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <Badge variant={c.status === 'published' ? 'emerald' : c.status === 'pending' ? 'amber' : 'default'}>
+        <div className="space-y-5">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Full Course Catalog Control</h3>
+              <p className="text-xs text-muted-foreground">
+                Add new courses, remove existing courses, switch Free / ₹50 Paid pricing, or edit video &amp; summary lessons
+              </p>
+            </div>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus className="w-4 h-4" /> Add New Course
+            </Button>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {courses.map((c) => (
+              <div key={c._id} className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 overflow-hidden flex flex-col">
+                <div className="relative aspect-video bg-muted">
+                  <img src={c.thumbnail} alt={c.title} className="w-full h-full object-cover" />
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <Badge variant={c.status === 'published' ? 'emerald' : 'amber'}>
                       {c.status}
                     </Badge>
-                    <span className="text-xs text-slate-400">{c.totalLessons || 0} lessons</span>
+                    <Badge variant={c.isFree ? 'indigo' : 'amber'}>
+                      {c.isFree ? 'Free' : `₹${c.price}`}
+                    </Badge>
                   </div>
-                  <h3 className="font-semibold line-clamp-2">{c.title}</h3>
-                  {c.moderationFeedback && <p className="text-xs text-amber-500 mt-1">Feedback: {c.moderationFeedback}</p>}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="flex-1" onClick={() => setBuilderCourseId(c._id)}>
-                    Curriculum Builder
-                  </Button>
-                  <Link to={`/learn/${c.slug}`}>
-                    <Button size="sm" variant="outline" title="Preview as learner">
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </Button>
-                  </Link>
-                  {c.status === 'draft' && (
-                    <Button size="sm" variant="outline" onClick={() => handleSubmitForReview(c._id)}>
-                      Submit
-                    </Button>
-                  )}
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-1">
+                      <span>{c.category}</span>
+                      <span>{c.totalLessons || 0} lessons • {c.enrolledCount || 0} enrolled</span>
+                    </div>
+                    <h3 className="font-semibold line-clamp-2">{c.title}</h3>
+                    {c.subtitle && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{c.subtitle}</p>}
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" className="flex-1" onClick={() => setBuilderCourseId(c._id)}>
+                        Curriculum Builder
+                      </Button>
+                      <Link to={`/courses/${c.slug}`}>
+                        <Button size="sm" variant="outline" title="Open Course Page">
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </Button>
+                      </Link>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => handleTogglePricing(c)}
+                      >
+                        {c.isFree ? 'Set Paid (₹50)' : 'Make Free'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleTogglePublish(c)}
+                      >
+                        {c.status === 'published' ? 'Unpublish' : 'Publish'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => handleDeleteCourse(c)}
+                        title="Remove Course"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -471,14 +579,14 @@ export function InstructorDashboardPage() {
       )}
 
       {/* Create Course Modal */}
-      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create New Course">
+      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Add New Course">
         <form onSubmit={handleCreateCourse} className="space-y-4">
           <input
             type="text"
             required
             value={courseForm.title}
             onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-            placeholder="Course Title"
+            placeholder="Course Title (e.g. Data Structures in C++)"
             className="w-full h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
           />
           <input
@@ -502,7 +610,7 @@ export function InstructorDashboardPage() {
               onChange={(e) => setCourseForm({ ...courseForm, category: e.target.value })}
               className="h-10 px-3 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
             >
-              {['Web Development', 'AI & Machine Learning', 'UI/UX Design', 'Cloud & DevOps', 'Data Engineering', 'Cybersecurity'].map((cat) => (
+              {['AI & Machine Learning', 'Programming Languages', 'Web Development', 'UI/UX Design', 'Cloud & DevOps', 'Cybersecurity'].map((cat) => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
             </select>
@@ -516,25 +624,42 @@ export function InstructorDashboardPage() {
               ))}
             </select>
           </div>
+          <input
+            type="text"
+            value={courseForm.videoUrl}
+            onChange={(e) => setCourseForm({ ...courseForm, videoUrl: e.target.value })}
+            placeholder="Demo Video URL (default: /uploads/sample-lesson.mp4)"
+            className="w-full h-10 px-3 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+          />
+          <textarea
+            rows={2}
+            value={courseForm.summaryContent}
+            onChange={(e) => setCourseForm({ ...courseForm, summaryContent: e.target.value })}
+            placeholder="Video Summary (shown when clicking 'Content' below video — optional)"
+            className="w-full p-3 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+          />
           <div className="flex items-center gap-4">
-            <input
-              type="number"
-              min={0}
-              disabled={courseForm.isFree}
-              value={courseForm.isFree ? 0 : courseForm.price}
-              onChange={(e) => setCourseForm({ ...courseForm, price: Number(e.target.value) })}
-              className="w-32 h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
-            />
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">₹</span>
+              <input
+                type="number"
+                min={0}
+                disabled={courseForm.isFree}
+                value={courseForm.isFree ? 0 : courseForm.price}
+                onChange={(e) => setCourseForm({ ...courseForm, price: Number(e.target.value) })}
+                className="w-28 h-10 px-3 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
+              />
+            </div>
             <label className="text-xs flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={courseForm.isFree}
                 onChange={(e) => setCourseForm({ ...courseForm, isFree: e.target.checked })}
               />
-              Free Course
+              Free Course (₹0)
             </label>
           </div>
-          <Button type="submit" className="w-full">Create &amp; Build Curriculum</Button>
+          <Button type="submit" className="w-full">Publish Course Now</Button>
         </form>
       </Modal>
 

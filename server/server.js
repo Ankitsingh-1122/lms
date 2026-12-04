@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import http from 'http';
+import fs from 'fs';
 import path from 'path';
 import express from 'express';
 import cors from 'cors';
@@ -10,6 +11,8 @@ import { Server as SocketIOServer } from 'socket.io';
 
 import { connectDB, isUsingInMemoryDB } from './config/db.js';
 import { seedDatabase } from './seedData.js';
+import User from './models/User.js';
+import Course from './models/Course.js';
 import Certificate from './models/Certificate.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { initSockets } from './sockets/socketHandler.js';
@@ -28,7 +31,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 const app = express();
 const server = http.createServer(app);
 
-const clientOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const clientOrigin = process.env.CLIENT_URL || true;
 
 const io = new SocketIOServer(server, {
   cors: {
@@ -53,6 +56,16 @@ app.use(
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Temporary request log — shows exactly what reaches the API (debugging the preview tunnel)
+app.use('/api', (req, res, next) => {
+  const start = Date.now();
+  const safeUrl = req.originalUrl.replace(/([?&])access_token=[^&]*/g, '$1access_token=***');
+  res.on('finish', () => {
+    console.log(`[API] ${req.method} ${safeUrl} -> ${res.statusCode} (${Date.now() - start}ms)`);
+  });
+  next();
+});
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -98,9 +111,23 @@ app.use('/api/instructor', instructorRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
 
-app.use((req, res) => {
+app.use('/api', (req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });
 });
+
+// Single-origin deployment: serve the built client (dist) + SPA fallback so the
+// whole app (UI, /api, /uploads, socket.io) works from one port — no proxy hops.
+const clientDist = path.resolve(process.cwd(), '../client/dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist, { maxAge: '1h', index: false }));
+  app.get('*', (req, res) => {
+    // Never cache the SPA shell — it references hashed assets that change each build.
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 app.use(errorHandler);
 
@@ -108,11 +135,16 @@ const PORT = Number(process.env.PORT || 5000);
 
 async function startServer() {
   await connectDB();
-  const certCount = await Certificate.countDocuments();
-  await seedDatabase({ silent: false, force: isUsingInMemoryDB() && certCount === 0 });
+  const [userCount, courseCount, introAiExists] = await Promise.all([
+    User.countDocuments(),
+    Course.countDocuments(),
+    Course.exists({ slug: 'introduction-to-ai' }),
+  ]);
+  const needsSeed = userCount < 3 || courseCount === 0 || !introAiExists;
+  await seedDatabase({ silent: false, force: Boolean(needsSeed) });
 
-  server.listen(PORT, () => {
-    console.log(`[Server] SmartLMS API running on http://localhost:${PORT}`);
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Server] SmartLMS API running on http://0.0.0.0:${PORT}`);
   });
 }
 

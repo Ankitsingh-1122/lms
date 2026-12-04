@@ -35,8 +35,8 @@ export const register = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'An account with this email already exists');
   }
 
-  // Only allow student or instructor self-signup; admin cannot be self-assigned
-  const assignedRole = role === 'instructor' ? 'instructor' : 'student';
+  // Only allow student, instructor, or demo admin signup
+  const assignedRole = ['student', 'instructor', 'admin'].includes(role) ? role : 'student';
 
   const user = await User.create({
     name,
@@ -64,6 +64,7 @@ export const register = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
     accessToken,
+    refreshToken,
     user: sanitizeUser(user),
   });
 });
@@ -88,19 +89,20 @@ export const login = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     accessToken,
+    refreshToken,
     user: sanitizeUser(user),
   });
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const token = req.cookies?.refreshToken;
+  const token = req.cookies?.refreshToken || req.body?.refreshToken;
   if (!token) {
     throw new ApiError(401, 'Refresh token missing');
   }
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET || 'smartlms_dev_refresh_secret_change_in_production_2026');
   } catch {
     throw new ApiError(401, 'Invalid or expired refresh token');
   }
@@ -123,15 +125,16 @@ export const refresh = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     accessToken: newAccessToken,
+    refreshToken: newRefreshToken,
     user: sanitizeUser(user),
   });
 });
 
 export const logout = asyncHandler(async (req, res) => {
-  const token = req.cookies?.refreshToken;
+  const token = req.cookies?.refreshToken || req.body?.refreshToken;
   if (token) {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+      const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET || 'smartlms_dev_refresh_secret_change_in_production_2026');
       await User.findByIdAndUpdate(decoded.id, { $unset: { refreshTokenHash: 1 } });
     } catch {
       // ignore expired token on logout

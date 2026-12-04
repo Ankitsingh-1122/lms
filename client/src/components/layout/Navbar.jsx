@@ -6,6 +6,7 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { NotificationBell } from './NotificationBell';
+import { PageTraversalArrows } from './PageTraversalArrows';
 import { RainbowButton } from '../magicui/RainbowButton';
 import api from '../../services/api';
 import { disconnectSocket } from '../../services/socket';
@@ -31,8 +32,9 @@ export function Navbar() {
   };
 
   const handleLogout = async () => {
+    const storedRefresh = useAuthStore.getState().refreshToken;
     try {
-      await api.post('/auth/logout');
+      await api.post('/auth/logout', storedRefresh ? { refreshToken: storedRefresh } : {});
     } catch {
       // ignore
     }
@@ -54,6 +56,8 @@ export function Navbar() {
               Smart<span className="bg-gradient-to-r from-indigo-500 to-violet-500 bg-clip-text text-transparent">LMS</span>
             </span>
           </Link>
+
+          <PageTraversalArrows variant="navbar" />
 
           <nav className="hidden md:flex items-center gap-1">
             <Link

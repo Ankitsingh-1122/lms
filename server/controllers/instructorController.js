@@ -5,13 +5,13 @@ import Progress from '../models/Progress.js';
 import Lesson from '../models/Lesson.js';
 import QuizAttempt from '../models/QuizAttempt.js';
 import Submission from '../models/Submission.js';
+import User from '../models/User.js';
 import { ApiError, asyncHandler } from '../middlewares/errorHandler.js';
 import { detectAtRiskStudents } from '../services/aiService.js';
-import { getSocketIO, notifyUser } from '../utils/audit.js';
+import { getSocketIO, logAudit, notifyUser } from '../utils/audit.js';
 
 export const getInstructorAnalytics = asyncHandler(async (req, res) => {
-  const courseFilter = req.user.role === 'admin' ? {} : { instructor: req.user._id };
-  const courses = await Course.find(courseFilter).sort('-createdAt');
+  const courses = await Course.find({}).populate('instructor', 'name email avatar').sort('-createdAt');
   const courseIds = courses.map((c) => c._id);
 
   const [enrollments, orders, quizAttempts, pendingSubmissions, progressList, lessons] = await Promise.all([
@@ -86,6 +86,68 @@ export const getInstructorAnalytics = asyncHandler(async (req, res) => {
     funnel,
     atRiskAlerts,
     courses,
+  });
+});
+
+export const addQuickDemoRevenue = asyncHandler(async (req, res) => {
+  const amount = Math.max(50, Math.min(50000, Number(req.body.amount || 500)));
+  const paidCourses = await Course.find({ isFree: false });
+  const fallbackCourses = paidCourses.length > 0 ? paidCourses : await Course.find().limit(3);
+  if (fallbackCourses.length === 0) {
+    throw new ApiError(400, 'Create at least one course before adding revenue');
+  }
+
+  const students = await User.find({ role: 'student' }).limit(10);
+  const studentId = students[0]?._id || req.user._id;
+
+  // Split the requested ₹ amount across the last 5 months so both total ₹ KPIs and monthly graphs jump visibly
+  const splits = [0.15, 0.2, 0.2, 0.2, 0.25];
+  const dayOffsets = [120, 90, 60, 30, 1];
+
+  const created = [];
+  let allocated = 0;
+  for (let i = 0; i < splits.length; i++) {
+    const chunk =
+      i === splits.length - 1
+        ? Math.max(10, amount - allocated)
+        : Math.max(10, Math.round(amount * splits[i]));
+    allocated += chunk;
+
+    const targetCourse = fallbackCourses[i % fallbackCourses.length];
+    const targetStudent = students[i % Math.max(1, students.length)]?._id || studentId;
+    const txDate = new Date(Date.now() - dayOffsets[i] * 24 * 60 * 60 * 1000);
+
+    const ord = await Order.create({
+      invoiceNumber: `INV-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`,
+      student: targetStudent,
+      course: targetCourse._id,
+      originalAmount: chunk,
+      discountAmount: 0,
+      finalAmount: chunk,
+      paymentMethod: 'card_demo',
+      status: 'paid',
+      transactionId: `TXN-BOOST-${Date.now().toString(36).toUpperCase()}-${i}`,
+      createdAt: txDate,
+    });
+    created.push(ord);
+
+    await Course.findByIdAndUpdate(targetCourse._id, { $inc: { enrolledCount: 2 } });
+  }
+
+  await logAudit({
+    actor: req.user,
+    action: 'REVENUE_BOOSTED',
+    targetType: 'Order',
+    targetId: created[0]._id,
+    details: `Added ₹${amount} sample revenue across ${created.length} orders for analytics`,
+    req,
+  });
+
+  res.status(201).json({
+    success: true,
+    addedAmount: amount,
+    ordersCreated: created.length,
+    message: `Added ₹${amount} across recent months!`,
   });
 });
 

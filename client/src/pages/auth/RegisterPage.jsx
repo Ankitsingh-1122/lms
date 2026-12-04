@@ -21,10 +21,16 @@ export function RegisterPage() {
     setLoading(true);
     try {
       const { data } = await api.post('/auth/register', form);
-      setAuth(data.user, data.accessToken);
+      setAuth(data.user, data.accessToken, data.refreshToken);
       connectSocket(data.accessToken);
       toast.success('Account created! Welcome to SmartLMS.');
-      navigate(data.user.role === 'instructor' ? '/dashboard/instructor' : '/dashboard/student');
+      navigate(
+        data.user.role === 'admin'
+          ? '/dashboard/admin'
+          : data.user.role === 'instructor'
+          ? '/dashboard/instructor'
+          : '/dashboard/student'
+      );
     } catch (err) {
       toast.error(err.response?.data?.message || 'Registration failed');
     } finally {
@@ -49,8 +55,8 @@ export function RegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-muted/60 border border-border">
-              {['student', 'instructor'].map((role) => (
+            <div className="grid grid-cols-3 gap-2 p-1 rounded-xl bg-muted/60 border border-border">
+              {['student', 'instructor', 'admin'].map((role) => (
                 <button
                   key={role}
                   type="button"

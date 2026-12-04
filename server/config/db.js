@@ -23,27 +23,38 @@ export async function connectDB() {
       throw err;
     }
 
-    console.warn(`[DB] Local MongoDB unavailable (${err.message}). Starting embedded MongoMemoryServer...`);
-    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    console.warn(`[DB] Local MongoDB unavailable (${err.message}). Starting embedded MongoDB server...`);
     const dbPath = path.resolve(process.cwd(), '.mongodb-data');
     fs.mkdirSync(dbPath, { recursive: true });
 
     try {
-      memoryServer = await MongoMemoryServer.create({
-        instance: {
-          dbPath,
-          storageEngine: 'wiredTiger',
-        },
-      });
-    } catch {
-      memoryServer = await MongoMemoryServer.create();
-    }
+      const { createMongodbTwinServer } = await import('@volter/twin-mongodb');
+      memoryServer = await createMongodbTwinServer({ root: dbPath });
+      const memUri = `${memoryServer.url}/smartlms`;
+      await mongoose.connect(memUri);
+      usingInMemory = true;
+      console.log(`[DB] Connected to embedded MongoDB twin instance at ${memUri}`);
+      return { uri: memUri, isInMemory: true };
+    } catch (twinErr) {
+      console.warn(`[DB] Embedded twin fallback error (${twinErr.message}), trying MongoMemoryServer...`);
+      const { MongoMemoryServer } = await import('mongodb-memory-server');
+      try {
+        memoryServer = await MongoMemoryServer.create({
+          instance: {
+            dbPath,
+            storageEngine: 'wiredTiger',
+          },
+        });
+      } catch {
+        memoryServer = await MongoMemoryServer.create();
+      }
 
-    const memUri = memoryServer.getUri('smartlms');
-    await mongoose.connect(memUri);
-    usingInMemory = true;
-    console.log(`[DB] Connected to embedded MongoDB instance`);
-    return { uri: memUri, isInMemory: true };
+      const memUri = memoryServer.getUri('smartlms');
+      await mongoose.connect(memUri);
+      usingInMemory = true;
+      console.log(`[DB] Connected to embedded MongoDB instance`);
+      return { uri: memUri, isInMemory: true };
+    }
   }
 }
 

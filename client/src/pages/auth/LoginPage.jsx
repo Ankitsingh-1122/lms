@@ -29,7 +29,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const { data } = await api.post('/auth/login', { email, password });
-      setAuth(data.user, data.accessToken);
+      setAuth(data.user, data.accessToken, data.refreshToken);
       connectSocket(data.accessToken);
       toast.success(`Welcome back, ${data.user.name}!`);
 
@@ -77,9 +77,57 @@ export function LoginPage() {
                 <button
                   key={d.label}
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setEmail(d.email);
                     setPassword(d.password);
+                    setLoading(true);
+                    try {
+                      const { data } = await api.post('/auth/login', {
+                        email: d.email,
+                        password: d.password,
+                      });
+                      setAuth(data.user, data.accessToken, data.refreshToken);
+                      connectSocket(data.accessToken);
+                      toast.success(`Signed in as ${data.user.name}!`);
+                      const roleDest =
+                        data.user.role === 'admin'
+                          ? '/dashboard/admin'
+                          : data.user.role === 'instructor'
+                          ? '/dashboard/instructor'
+                          : '/dashboard/student';
+                      navigate(roleDest, { replace: true });
+                    } catch (err) {
+                      if (err.response?.status === 401) {
+                        try {
+                          await api.post('/auth/seed-reset');
+                          const { data } = await api.post('/auth/login', {
+                            email: d.email,
+                            password: d.password,
+                          });
+                          setAuth(data.user, data.accessToken, data.refreshToken);
+                          connectSocket(data.accessToken);
+                          toast.success(`Signed in as ${data.user.name}!`);
+                          const roleDest =
+                            data.user.role === 'admin'
+                              ? '/dashboard/admin'
+                              : data.user.role === 'instructor'
+                              ? '/dashboard/instructor'
+                              : '/dashboard/student';
+                          navigate(roleDest, { replace: true });
+                          return;
+                        } catch {
+                          // fallback toast below
+                        }
+                      }
+                      toast.error(
+                        err.response?.data?.message ||
+                          (err.response
+                            ? `Demo sign in failed (HTTP ${err.response.status})`
+                            : `Network error — API unreachable (${err.message})`)
+                      );
+                    } finally {
+                      setLoading(false);
+                    }
                   }}
                   className="px-2 py-1.5 rounded-lg text-[11px] font-medium border border-border bg-muted/50 hover:border-indigo-500 text-foreground cursor-pointer transition-colors"
                 >

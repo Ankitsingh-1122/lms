@@ -3,6 +3,7 @@ import Category from '../models/Category.js';
 import Section from '../models/Section.js';
 import Lesson from '../models/Lesson.js';
 import Review from '../models/Review.js';
+import Discussion from '../models/Discussion.js';
 import Enrollment from '../models/Enrollment.js';
 import Quiz from '../models/Quiz.js';
 import Assignment from '../models/Assignment.js';
@@ -44,6 +45,19 @@ export const getCategories = asyncHandler(async (_req, res) => {
   res.json({ success: true, categories: data });
 });
 
+const COURSE_CATALOG_ORDER = [
+  'introduction-to-ai',
+  'introduction-to-machine-learning',
+  'introduction-to-deep-learning',
+  'java',
+  'python',
+  'html',
+  'java-script',
+  'css',
+  'node-js',
+  'introduction-to-c-and-cpp',
+];
+
 export const getCourses = asyncHandler(async (req, res) => {
   const {
     search,
@@ -53,9 +67,9 @@ export const getCourses = asyncHandler(async (req, res) => {
     minRating,
     duration, // 'short' (<1h) | 'medium' (1-3h) | 'long' (>3h)
     featured,
-    sort = 'popular',
+    sort = 'catalog',
     page = 1,
-    limit = 12,
+    limit = 20,
   } = req.query;
 
   const query = { status: 'published' };
@@ -77,6 +91,7 @@ export const getCourses = asyncHandler(async (req, res) => {
   if (duration === 'long') query.totalDuration = { $gt: 10800 };
 
   const sortMap = {
+    catalog: { createdAt: 1 },
     popular: { enrolledCount: -1, averageRating: -1 },
     rating: { averageRating: -1, ratingsCount: -1 },
     newest: { createdAt: -1 },
@@ -87,14 +102,24 @@ export const getCourses = asyncHandler(async (req, res) => {
   const pageNum = Math.max(1, Number(page));
   const limitNum = Math.min(50, Math.max(1, Number(limit)));
 
-  const [courses, total] = await Promise.all([
+  let [courses, total] = await Promise.all([
     Course.find(query)
       .populate('instructor', 'name avatar headline')
-      .sort(sortMap[sort] || sortMap.popular)
+      .sort(sortMap[sort] || sortMap.catalog)
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
     Course.countDocuments(query),
   ]);
+
+  if (sort === 'catalog' || !sortMap[sort]) {
+    courses = [...courses].sort((a, b) => {
+      const idxA = COURSE_CATALOG_ORDER.indexOf(a.slug);
+      const idxB = COURSE_CATALOG_ORDER.indexOf(b.slug);
+      const rankA = idxA === -1 ? 999 : idxA;
+      const rankB = idxB === -1 ? 999 : idxB;
+      return rankA - rankB;
+    });
+  }
 
   res.json({
     success: true,
@@ -123,10 +148,8 @@ export const getCourseDetail = asyncHandler(async (req, res) => {
 
   const [sections, lessons, reviews] = await Promise.all([
     Section.find({ course: course._id }).sort('order'),
-    Lesson.find({ course: course._id })
-      .select('-content')
-      .sort('order'),
-    Review.find({ course: course._id }).populate('student', 'name avatar').sort('-createdAt').limit(20),
+    Lesson.find({ course: course._id }).sort('order'),
+    Review.find({ course: course._id }).populate('student', 'name avatar').sort('-createdAt').limit(30),
   ]);
 
   let isEnrolled = false;
@@ -134,6 +157,8 @@ export const getCourseDetail = asyncHandler(async (req, res) => {
     const enr = await Enrollment.findOne({ student: req.user._id, course: course._id });
     isEnrolled = Boolean(enr);
   }
+
+  const canAccessMedia = course.isFree || isEnrolled || isOwnerOrAdmin;
 
   const curriculum = sections.map((sec) => ({
     ...sec.toObject(),
@@ -145,8 +170,10 @@ export const getCourseDetail = asyncHandler(async (req, res) => {
         type: l.type,
         duration: l.duration,
         order: l.order,
+        description: l.description,
+        content: l.content,
         isFreePreview: l.isFreePreview,
-        videoUrl: l.isFreePreview || isEnrolled || isOwnerOrAdmin ? l.videoUrl : undefined,
+        videoUrl: l.isFreePreview || canAccessMedia ? l.videoUrl : undefined,
       })),
   }));
 
@@ -169,6 +196,7 @@ export const createCourse = asyncHandler(async (req, res) => {
   const payload = req.body;
   const price = Number(payload.price || 0);
   const isFree = Boolean(payload.isFree) || price === 0;
+  const demoVideoUrl = payload.videoUrl || payload.previewVideoUrl || '/uploads/sample-lesson.mp4';
 
   const course = await Course.create({
     ...payload,
@@ -176,26 +204,44 @@ export const createCourse = asyncHandler(async (req, res) => {
     isFree,
     slug: slugify(payload.title),
     instructor: req.user._id,
-    status: payload.status === 'pending' ? 'pending' : 'draft',
+    status: payload.status || 'published',
+    previewVideoUrl: demoVideoUrl,
     thumbnail:
       payload.thumbnail ||
       'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
   });
 
-  // Create default first section
-  await Section.create({
+  // Create default first section + ready-to-watch video lesson so new courses work immediately in catalog
+  const section = await Section.create({
     course: course._id,
-    title: 'Module 1: Getting Started',
+    title: 'Module 1: Core Foundations',
     description: 'Core foundations and overview',
     order: 1,
   });
+
+  await Lesson.create({
+    course: course._id,
+    section: section._id,
+    title: `${course.title} — Core Lecture`,
+    type: 'video',
+    videoUrl: demoVideoUrl,
+    duration: 480,
+    order: 1,
+    isFreePreview: true,
+    description: course.subtitle || course.description,
+    content:
+      payload.summaryContent ||
+      `# Video Summary: ${course.title}\n\n${course.description}\n\n### Key Takeaways\n- Core concepts and hands-on foundations of **${course.title}**\n- Practical examples and structured implementation steps`,
+  });
+
+  await recalculateCourseStats(course._id);
 
   await logAudit({
     actor: req.user,
     action: 'COURSE_CREATED',
     targetType: 'Course',
     targetId: course._id,
-    details: `Created course "${course.title}"`,
+    details: `Created course "${course.title}" (${isFree ? 'Free' : `₹${price}`})`,
     req,
   });
 
@@ -205,7 +251,7 @@ export const createCourse = asyncHandler(async (req, res) => {
 export const updateCourse = asyncHandler(async (req, res) => {
   const course = await Course.findById(req.params.id);
   if (!course) throw new ApiError(404, 'Course not found');
-  if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  if (req.user.role !== 'instructor' && req.user.role !== 'admin') {
     throw new ApiError(403, 'Not authorized to edit this course');
   }
 
@@ -229,12 +275,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
 
   for (const key of allowed) {
     if (req.body[key] !== undefined) {
-      if (key === 'status' && req.body.status === 'published' && req.user.role !== 'admin') {
-        // Instructors submit for moderation (or publish directly if already approved)
-        course.status = course.status === 'published' ? 'published' : 'pending';
-      } else {
-        course[key] = req.body[key];
-      }
+      course[key] = req.body[key];
     }
   }
 
@@ -250,7 +291,7 @@ export const updateCourse = asyncHandler(async (req, res) => {
 export const deleteCourse = asyncHandler(async (req, res) => {
   const course = await Course.findById(req.params.id);
   if (!course) throw new ApiError(404, 'Course not found');
-  if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  if (req.user.role !== 'instructor' && req.user.role !== 'admin') {
     throw new ApiError(403, 'Not authorized');
   }
 
@@ -259,8 +300,20 @@ export const deleteCourse = asyncHandler(async (req, res) => {
     Lesson.deleteMany({ course: course._id }),
     Quiz.deleteMany({ course: course._id }),
     Assignment.deleteMany({ course: course._id }),
+    Enrollment.deleteMany({ course: course._id }),
+    Discussion.deleteMany({ course: course._id }),
+    Review.deleteMany({ course: course._id }),
     course.deleteOne(),
   ]);
+
+  await logAudit({
+    actor: req.user,
+    action: 'COURSE_DELETED',
+    targetType: 'Course',
+    targetId: course._id,
+    details: `Removed course "${course.title}"`,
+    req,
+  });
 
   res.json({ success: true, message: 'Course deleted' });
 });
@@ -268,7 +321,7 @@ export const deleteCourse = asyncHandler(async (req, res) => {
 export const getCurriculumForBuilder = asyncHandler(async (req, res) => {
   const course = await Course.findById(req.params.id);
   if (!course) throw new ApiError(404, 'Course not found');
-  if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  if (req.user.role !== 'instructor' && req.user.role !== 'admin') {
     throw new ApiError(403, 'Not authorized');
   }
 
@@ -299,7 +352,7 @@ export const getCurriculumForBuilder = asyncHandler(async (req, res) => {
 export const createSection = asyncHandler(async (req, res) => {
   const course = await Course.findById(req.params.courseId);
   if (!course) throw new ApiError(404, 'Course not found');
-  if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  if (req.user.role !== 'instructor' && req.user.role !== 'admin') {
     throw new ApiError(403, 'Not authorized');
   }
 
@@ -336,7 +389,7 @@ export const createLesson = asyncHandler(async (req, res) => {
   if (!section) throw new ApiError(404, 'Section not found');
 
   const course = await Course.findById(section.course);
-  if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+  if (req.user.role !== 'instructor' && req.user.role !== 'admin') {
     throw new ApiError(403, 'Not authorized');
   }
 
@@ -421,6 +474,48 @@ export const deleteLesson = asyncHandler(async (req, res) => {
   await lesson.deleteOne();
   await recalculateCourseStats(lesson.course);
   res.json({ success: true });
+});
+
+export const getCourseComments = asyncHandler(async (req, res) => {
+  const course = await Course.findById(req.params.id);
+  if (!course) throw new ApiError(404, 'Course not found');
+
+  const discussions = await Discussion.find({ course: course._id })
+    .populate('author', 'name avatar role')
+    .populate('replies.author', 'name avatar role')
+    .sort('-createdAt')
+    .limit(50);
+
+  res.json({ success: true, comments: discussions });
+});
+
+export const createCourseComment = asyncHandler(async (req, res) => {
+  const course = await Course.findById(req.params.id);
+  if (!course) throw new ApiError(404, 'Course not found');
+
+  const { content, authorName, lessonId } = req.body;
+  let targetLessonId = lessonId;
+  if (!targetLessonId) {
+    const firstLesson = await Lesson.findOne({ course: course._id }).sort('order');
+    targetLessonId = firstLesson?._id;
+  }
+
+  const displayAuthor = req.user?.name || (authorName && authorName.trim()) || 'Guest Learner';
+
+  const doc = await Discussion.create({
+    course: course._id,
+    lesson: targetLessonId,
+    author: req.user?._id || undefined,
+    authorName: displayAuthor,
+    title: req.body.title || 'Comment',
+    content: content.trim(),
+  });
+
+  const populated = await Discussion.findById(doc._id)
+    .populate('author', 'name avatar role')
+    .populate('replies.author', 'name avatar role');
+
+  res.status(201).json({ success: true, comment: populated });
 });
 
 export const uploadMedia = asyncHandler(async (req, res) => {

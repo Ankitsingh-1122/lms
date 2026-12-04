@@ -382,7 +382,7 @@ export function StudentDashboardPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-bold">${o.finalAmount}</p>
+                    <p className="text-sm font-bold">₹{o.finalAmount}</p>
                     {o.couponCode && <Badge variant="emerald">{o.couponCode}</Badge>}
                   </div>
                 </div>

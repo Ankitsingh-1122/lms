@@ -8,7 +8,7 @@ export function initSockets(io) {
     try {
       const token = socket.handshake.auth?.token;
       if (token) {
-        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || 'smartlms_dev_access_secret_change_in_production_2026');
         socket.userId = decoded.id;
       }
     } catch {

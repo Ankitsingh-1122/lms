@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { spawn } from 'child_process';
 import User from '../models/User.js';
 import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
@@ -8,6 +11,122 @@ import Coupon from '../models/Coupon.js';
 import AuditLog from '../models/AuditLog.js';
 import { ApiError, asyncHandler } from '../middlewares/errorHandler.js';
 import { logAudit, notifyUser } from '../utils/audit.js';
+
+function runPythonCharts(payload) {
+  return new Promise((resolve, reject) => {
+    const cwd = process.cwd();
+    // Cross-platform: venv layout differs (bin/ on Linux/macOS, Scripts/ on Windows),
+    // fall back to system python if no venv exists.
+    const pythonCandidates = [
+      path.resolve(cwd, '.venv', 'bin', 'python'),
+      path.resolve(cwd, '.venv', 'bin', 'python3'),
+      path.resolve(cwd, '.venv', 'Scripts', 'python.exe'),
+      path.resolve(cwd, '.venv', 'Scripts', 'python3.exe'),
+      'python',
+      'python3',
+      'py',
+    ];
+    const pythonCmd = pythonCandidates.find((c) => (path.isAbsolute(c) ? fs.existsSync(c) : true)) || 'python';
+    const scriptPath = path.resolve(cwd, 'services', 'adminCharts.py');
+
+    const proc = spawn(pythonCmd, [scriptPath]);
+    let stdout = '';
+    let stderr = '';
+
+    proc.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    proc.on('error', (err) => reject(err));
+    proc.on('close', (code) => {
+      if (code !== 0) {
+        return reject(new Error(stderr || `Chart generator exited with code ${code}`));
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+    proc.stdin.write(JSON.stringify(payload));
+    proc.stdin.end();
+  });
+}
+
+export const getAdminCharts = asyncHandler(async (req, res) => {
+  const theme = req.query.theme === 'light' ? 'light' : 'dark';
+
+  const [users, courses, enrollments, orders] = await Promise.all([
+    User.find().select('role'),
+    Course.find().select('title category enrolledCount isFree price'),
+    Enrollment.find().select('completionPercent createdAt'),
+    Order.find({ status: 'paid' }).select('finalAmount createdAt'),
+  ]);
+
+  // 1. Category distribution
+  const catMap = new Map();
+  for (const c of courses) {
+    const prev = catMap.get(c.category) || { category: c.category, courses: 0, enrollments: 0 };
+    prev.courses += 1;
+    prev.enrollments += c.enrolledCount || 0;
+    catMap.set(c.category, prev);
+  }
+
+  // 2. Top courses ranking
+  const topCourses = [...courses]
+    .sort((a, b) => (b.enrolledCount || 0) - (a.enrolledCount || 0))
+    .slice(0, 10)
+    .map((c) => ({
+      title: c.title.length > 26 ? `${c.title.slice(0, 24)}…` : c.title,
+      enrolledCount: c.enrolledCount || 0,
+      pricing: c.isFree ? 'Free (₹0)' : `Paid (₹${c.price || 50})`,
+    }));
+
+  // 3. Monthly revenue & enrollment trends (last 6 months)
+  const monthlyMap = new Map();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date();
+    d.setMonth(d.getMonth() - i);
+    const key = d.toLocaleString('en-US', { month: 'short' });
+    monthlyMap.set(key, { month: key, revenue: 0, enrollments: 0 });
+  }
+  for (const ord of orders) {
+    const key = new Date(ord.createdAt).toLocaleString('en-US', { month: 'short' });
+    if (monthlyMap.has(key)) monthlyMap.get(key).revenue += ord.finalAmount || 0;
+  }
+  for (const enr of enrollments) {
+    const key = new Date(enr.createdAt).toLocaleString('en-US', { month: 'short' });
+    if (monthlyMap.has(key)) monthlyMap.get(key).enrollments += 1;
+  }
+
+  // 4. Role breakdown & completion percentages
+  const roleBreakdown = { Students: 0, Instructors: 0, Admins: 0 };
+  for (const u of users) {
+    if (u.role === 'admin') roleBreakdown.Admins += 1;
+    else if (u.role === 'instructor') roleBreakdown.Instructors += 1;
+    else roleBreakdown.Students += 1;
+  }
+
+  const completionScores = enrollments.map((e) => Number(e.completionPercent || 0));
+
+  const generated = await runPythonCharts({
+    theme,
+    categoryDistribution: Array.from(catMap.values()),
+    topCourses,
+    monthlyTrends: Array.from(monthlyMap.values()),
+    roleBreakdown,
+    completionScores,
+  });
+
+  res.json({
+    success: true,
+    engine: 'python-seaborn-matplotlib',
+    charts: generated.charts,
+  });
+});
 
 export const getAdminOverview = asyncHandler(async (_req, res) => {
   const [totalUsers, activeLearners, totalCourses, pendingCourses, totalEnrollments, certificatesCount, orders, coursesByCategory] =

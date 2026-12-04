@@ -2,8 +2,9 @@ import mongoose from 'mongoose';
 
 const replySchema = new mongoose.Schema(
   {
-    author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    content: { type: String, required: true, trim: true },
+  author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  authorName: { type: String, default: 'Guest Learner', trim: true },
+  content: { type: String, required: true, trim: true },
     isInstructorAnswer: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
   },
@@ -14,8 +15,9 @@ const discussionSchema = new mongoose.Schema(
   {
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     lesson: { type: mongoose.Schema.Types.ObjectId, ref: 'Lesson', required: true, index: true },
-    author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    title: { type: String, required: true, trim: true },
+    author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    authorName: { type: String, default: 'Guest Learner', trim: true },
+    title: { type: String, default: 'Course Comment', trim: true },
     content: { type: String, required: true, trim: true },
     upvotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     isResolved: { type: Boolean, default: false },

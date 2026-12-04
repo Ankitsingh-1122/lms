@@ -33,7 +33,7 @@ export const validateCoupon = asyncHandler(async (req, res) => {
 
   const basePrice = course.discountPrice ?? course.price;
   if (basePrice < (coupon.minPurchaseAmount || 0)) {
-    throw new ApiError(400, `Minimum purchase of $${coupon.minPurchaseAmount} required`);
+    throw new ApiError(400, `Minimum purchase of ₹${coupon.minPurchaseAmount} required`);
   }
 
   const discountAmount = computeDiscount(basePrice, coupon);
@@ -121,7 +121,7 @@ export const enrollInCourse = asyncHandler(async (req, res) => {
   await sendEmail({
     to: req.user.email,
     subject: `Enrollment Confirmed: ${course.title}`,
-    text: `Invoice ${order.invoiceNumber} — Paid $${finalAmount}. Start learning at /learn/${course.slug}`,
+    text: `Invoice ${order.invoiceNumber} — Paid ₹${finalAmount}. Start learning at /learn/${course.slug}`,
   });
 
   res.status(201).json({ success: true, enrollment, order });
